@@ -12,6 +12,8 @@ This repository contains a German-language LaTeX project report about a multi-ag
 - `abbildungen/`: image assets, including `FH_Dortmund-logo.png`
 - `.github/workflows/`: GitHub Actions for PDF build, tagging, and releases
 - `README.md`: canonical project overview / expose text
+- `tools/aenderungen.py`: generates the per-commit HTML change view
+- `Aenderungen/`: generated HTML change views, one per commit (git-ignored, local only)
 
 ## Working rules
 
@@ -24,6 +26,26 @@ This repository contains a German-language LaTeX project report about a multi-ag
 - In LaTeX report content, use proper German umlauts and special characters (ä, ö, ü, Ä, Ö, Ü, ß) instead of ASCII substitutions like `ae`, `oe`, `ue`, or `ss`, unless a technical identifier requires ASCII.
 - For LaTeX figures, define both `width` and `height` together with `keepaspectratio` in `\includegraphics` to preserve proportions while constraining layout.
 - Write commit messages in German and describe the concrete content changes in the project report briefly (e.g., which chapter/section was expanded, revised, or corrected, and in what way).
+
+## Change overview per commit (HTML)
+
+- After **every** commit, generate an HTML change view so the author can review what changed:
+
+  ```bash
+  python3 tools/aenderungen.py          # last commit (HEAD)
+  python3 tools/aenderungen.py -n 5     # the last five commits
+  python3 tools/aenderungen.py <hash>   # a specific commit
+  ```
+
+- Output: one file per commit in `Aenderungen/<date>_<time>_<hash>.html` (word-level diff, deletions red, insertions green) plus `Aenderungen/index.html` as overview, newest first.
+- `Aenderungen/` is listed in `.gitignore` and stays local; never commit it.
+- A local `post-commit` hook (`.git/hooks/post-commit`) runs the script automatically. Hooks are not versioned: if the hook is missing (fresh clone), run the script manually after each commit or reinstall the hook with:
+
+  ```bash
+  printf '#!/bin/sh\npython3 "$(git rev-parse --show-toplevel)/tools/aenderungen.py" HEAD >/dev/null 2>&1 || true\n' > .git/hooks/post-commit && chmod +x .git/hooks/post-commit
+  ```
+
+- After committing, tell the user which file in `Aenderungen/` belongs to the commit.
 
 ## Build and verification
 
