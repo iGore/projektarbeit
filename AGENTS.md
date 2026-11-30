@@ -25,6 +25,7 @@ This repository contains a German-language LaTeX project report about a multi-ag
 - Use ASCII when practical in code/config files, but keep proper German spelling in user-facing Markdown and LaTeX content.
 - In LaTeX report content, use proper German umlauts and special characters (ä, ö, ü, Ä, Ö, Ü, ß) instead of ASCII substitutions like `ae`, `oe`, `ue`, or `ss`, unless a technical identifier requires ASCII.
 - For LaTeX figures, define both `width` and `height` together with `keepaspectratio` in `\includegraphics` to preserve proportions while constraining layout.
+- Before writing or revising report prose, read `.agents/skills/akademisches-schreiben/SKILL.md` and its reference `references/ki-schreibmuster.md` (AI-typical writing patterns to avoid, based on Wikipedia's "Signs of AI writing"). Run `.agents/skills/akademisches-schreiben/scripts/ki-muster-check.py` before committing prose changes and resolve clusters of hits.
 - Write commit messages in German and describe the concrete content changes in the project report briefly (e.g., which chapter/section was expanded, revised, or corrected, and in what way).
 
 ## Change overview per commit (HTML)

@@ -4,10 +4,12 @@ description: >
   Use this skill when writing, reviewing or improving a German academic CS paper
   (Projektarbeit, Bachelorarbeit). It captures concrete writing principles
   derived from iterative quality reviews of a real thesis. Load it before drafting
-  new sections or running a quality pass on existing text.
+  new sections or running a quality pass on existing text. Includes a reference
+  of AI-typical writing patterns (based on Wikipedia's "Signs of AI writing")
+  that must be avoided, plus a check script.
 ---
 
-# Akademisches Schreiben — Qualitätsleitfaden
+# Akademisches Schreiben: Qualitätsleitfaden
 
 ## Zweck
 
@@ -25,12 +27,12 @@ aus bereits belegtem Text. „Bietet Vorteile", „ist effizienter", „ermögli
 Quelle sind angreifbar.
 
 ### Quellenhierarchie
-- **Peer-reviewed Papers / Konferenzbeiträge** → `\parencite{}` — bevorzugt
+- **Peer-reviewed Papers / Konferenzbeiträge** → `\parencite{}` (bevorzugt)
 - **Technische Dokumentation / Blog (Fowler, Böckeler)** → `\parencite{}` akzeptabel wenn zitierbar
-- **GitHub-Scripts / Sprachwebseiten (go.dev)** → `\footnote{\url{...}}` — nicht als Wissenschaftszitat
+- **GitHub-Scripts / Sprachwebseiten (go.dev)** → `\footnote{\url{...}}`, nicht als Wissenschaftszitat
 - **Newsletter / nicht-peer-reviewed Webquellen** → sparsam, klar als Praxisquelle markieren
 
-### Häufige ungestützte Claims — immer belegen
+### Häufige ungestützte Claims (immer belegen)
 - „reduziert die Kontextlast" → kontextuiere mit Context Engineering Literatur
 - „bietet bessere Nachvollziehbarkeit" → ChatDev / SWE-agent Vergleich
 - „ermöglicht Parallelisierung" → Planning Agents Survey
@@ -42,15 +44,15 @@ belegen. Keine mechanische Wiederholung desselben Keys ohne inhaltlichen Mehrwer
 
 ---
 
-## 2. Abgrenzung — Geplantes vs. Geleistetes
+## 2. Abgrenzung: Geplantes vs. Geleistetes
 
 ### Das wichtigste Prinzip
 Der Leser muss jederzeit wissen: Wurde das bereits gemacht, oder ist es geplant?
 
 ### Modalformen für Entwurfsziele und Designintentionen
-- ❌ „Die Spezifikation beschreibt das Verhalten vollständig"
-- ✅ „Das Entwurfsziel ist, dass die Spezifikation das Verhalten vollständig beschreibt"
-- ✅ „Ob dieses Ziel erreicht wird, ist eine der zentralen empirischen Fragen"
+- Nicht: „Die Spezifikation beschreibt das Verhalten vollständig"
+- Besser: „Das Entwurfsziel ist, dass die Spezifikation das Verhalten vollständig beschreibt"
+- Besser: „Ob dieses Ziel erreicht wird, ist eine der zentralen empirischen Fragen"
 
 ### Evaluationsergebnisse
 - Tabellen mit „zu prüfen"-Spalten als **geplante Struktur** kennzeichnen, nicht als Ergebnis präsentieren
@@ -58,7 +60,7 @@ Der Leser muss jederzeit wissen: Wurde das bereits gemacht, oder ist es geplant?
 - Phasen als ausgeführt beschreiben darf man, aber den I/O-Vergleich als ausstehend ausweisen
 
 ### Präsens in Konzeptionskapiteln
-Kapitel 3 (Konzeption) darf Präsens nutzen — es beschreibt einen Entwurf.
+Kapitel 3 (Konzeption) darf Präsens nutzen, denn es beschreibt einen Entwurf.
 Kapitel 4 (Implementierung / Durchführung) muss Vergangenheitsform nutzen
 wenn es abgeschlossene Handlungen beschreibt.
 
@@ -72,9 +74,9 @@ Jedes Kapitel braucht:
 2. **Abschlusssatz**: Vorwärtslink auf das nächste Kapitel, z.B.
    „Wie diese Grundlagen in einer konkreten Pipeline-Konzeption operationalisiert werden, beschreibt Kapitel~\ref{konzeption}."
 
-### Konzeption vs. Implementierung — strenge Arbeitsteilung
-- **Konzeptionskapitel (K3)**: Was, Warum — keine Konfigurationsdetails
-- **Implementierungskapitel (K4)**: Wie konkret — neue Details die K3 nicht hat
+### Konzeption vs. Implementierung: strenge Arbeitsteilung
+- **Konzeptionskapitel (K3)**: Was und Warum, keine Konfigurationsdetails
+- **Implementierungskapitel (K4)**: Wie konkret, mit neuen Details, die K3 nicht hat
   (Parameter wie `steps: 10`, `temperature: 0.1`, konkrete Dateinamen)
 - Überlapp auflösen durch: K4 beginnt mit Brückensatz der explizit sagt
   „K3 = Was/Warum, dieses Kapitel = Wie"
@@ -140,9 +142,40 @@ nicht als `\parencite{}` im Literaturverzeichnis.
 
 ---
 
-## 7. Bewertungskriterien (Selbst-Check)
+## 7. KI-typische Schreibmuster vermeiden
 
-Vor dem Abgeben gegen diese sechs Kriterien prüfen:
+Die vollständige Referenz steht in `references/ki-schreibmuster.md`. Sie überträgt
+die Wikipedia-Seite „Signs of AI writing" auf deutsche Wissenschaftsprosa und nennt
+zu jedem Muster die Alternative. Vor dem Schreiben oder Überarbeiten von Fließtext
+diese Datei lesen.
+
+Kurzregel für jeden Satz:
+
+1. Sagen, was der Gegenstand tut. Keine behauptete Bedeutung („spielt eine zentrale Rolle").
+2. Kein angehängter Deutungssatz („…, was die Bedeutung von X unterstreicht").
+3. „ist" und „hat" verwenden, wo sie passen („fungiert als", „dient als", „stellt … dar" sparsam).
+4. Kein Gegensatz zu einer Position, die niemand vertritt („nicht nur X, sondern auch Y").
+5. Keine Dreierreihe aus Gewohnheit. Jedes Glied muss im Text eingelöst werden.
+6. Keine Wertadjektive ohne Maßstab (nahtlos, robust, umfassend, innovativ).
+7. Keine Füllformeln und keine Schlussfloskeln („Es ist wichtig zu beachten", „Zusammenfassend lässt sich sagen").
+8. Keine Gedankenstriche, kein Fettdruck im Fließtext, keine Emojis, keine Chat-Reste.
+
+Prüfung vor jedem Commit mit geändertem Fließtext:
+
+```bash
+.agents/skills/akademisches-schreiben/scripts/ki-muster-check.py
+```
+
+Treffer sind Anlass zum Hinsehen, kein Verbot. Auffällig ist die Häufung. Förmlicher
+Stil, korrekte Grammatik und einzelne Überleitungswörter sind kein Problem.
+
+Dieser Skill und seine Referenz halten sich selbst an diese Regeln.
+
+---
+
+## 8. Bewertungskriterien (Selbst-Check)
+
+Vor dem Abgeben gegen diese sieben Kriterien prüfen:
 
 1. **Argumentation & Belegpflicht**: Jede Kernaussage belegt oder hergeleitet?
 2. **Zitierweise**: Paraphrasiert statt direkt zitiert? Mehrfachbelege sinnvoll?
@@ -150,3 +183,4 @@ Vor dem Abgeben gegen diese sechs Kriterien prüfen:
 4. **Abgrenzung**: Klar zwischen Geleisteten und Geplantem getrennt?
 5. **Terminologiekonsistenz**: Neue Begriffe eingeführt, keine Synonymvariation?
 6. **Querverweise**: Abbildungen im Text verankert, Kapitelverweise gesetzt?
+7. **KI-Muster**: `ki-muster-check.py` gelaufen, Häufungen aufgelöst?
