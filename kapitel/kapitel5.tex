@@ -130,7 +130,7 @@ Für die Aussagekraft der Evaluation ist zudem relevant, wie transparent Prompt-
 
 \subsubsection{Qualitätsdimensionen des Zielcodes} \label{sec:qualitaet-code}
 
-\emph{Korrektheit (I/O-Äquivalenz):} Erzielt der generierte Go-Code für alle definierten I/O-Testfälle dieselben Ausgaben wie die Quellimplementierung? Dieses Kriterium ist formal als I/O-Äquivalenz definiert: Für identische Eingaben müssen Quell- und Zielimplementierung identische Ausgaben produzieren. Eniser et al.\ entwickeln mit Fluorine einen cross-language Differenzfuzzer, der diese Äquivalenz automatisch prüft; im PoC erfolgte der Abgleich an ausgewählten Testfällen, in den ersten beiden Durchläufen manuell und mit der schwächeren Befundklasse \emph{semantisch identisch}, im dritten skriptgestützt und byteweise \parencite{eniser2025realworld}.
+\emph{Korrektheit (I/O-Äquivalenz):} Erzielt der generierte Go-Code für alle definierten I/O-Testfälle dieselben Ausgaben wie die Quellimplementierung? Dieses Kriterium ist formal als I/O-Äquivalenz definiert: Für identische Eingaben müssen Quell- und Zielimplementierung identische Ausgaben produzieren. Eniser et al.\ entwickeln mit Fluorine ein Framework für die Übersetzung nach Rust, dessen sprachübergreifender Differenzfuzzer diese Äquivalenz automatisch prüft; im PoC erfolgte der Abgleich an ausgewählten Testfällen, in den ersten beiden Durchläufen manuell und mit der schwächeren Befundklasse \emph{semantisch identisch}, im dritten skriptgestützt und byteweise \parencite{eniser2025realworld}.
 
 \emph{Vollständigkeit (Feature Parity):} Sind alle identifizierten Funktionalitäten im Zielcode implementiert? Nicht abgedeckte Funktionalitäten gelten als Parity-Lücken.
 
@@ -159,7 +159,7 @@ Pro Vergleichsfall wird einer von vier Befunden festgehalten:
 \end{itemize}
 Die Klasse \emph{semantisch identisch} ist schwächer als die in Abschnitt~\ref{sec:qualitaet-code} definierte I/O-Äquivalenz; Abschnitt~\ref{sec:validitaet} diskutiert die Folgen. Tritt eine Abweichung auf, wird sie auf die ursprüngliche Pipelinephase zurückgeführt. Liegt der Befund daran, dass die zugrunde liegende \texttt{SPEC.md} eine relevante Anforderung nicht eindeutig festgelegt hat, gilt der Befund als \emph{Spec-Lücke}; war die Anforderung dort eindeutig formuliert, der Zielcode weicht aber dennoch ab, gilt er als \emph{Builder-Fehler}. Diese Zuordnung zeigt, an welcher Stelle der Pipeline (Spezifikations- oder Implementierungsphase) eine Korrektur ansetzen muss.
 
-Der Vergleich wurde im zweiten Durchlauf manuell geführt, weil die acht Funktionalitäten überschaubar sind und es auf die Phasenzuordnung ankam, weniger auf die Größe der Vergleichsmenge. Für den dritten Durchlauf wurde er als Skript wiederholbar gemacht (Anhang~\ref{anhang:skript}). Eine vollständig automatisierte Variante über einen Cross-Language-Differenzfuzzer wie Fluorine~\parencite{eniser2025realworld} ist für die Bachelorarbeit vorgesehen.
+Der Vergleich wurde im zweiten Durchlauf manuell geführt, weil die acht Funktionalitäten überschaubar sind und es auf die Phasenzuordnung ankam, weniger auf die Größe der Vergleichsmenge. Für den dritten Durchlauf wurde er als Skript wiederholbar gemacht (Anhang~\ref{anhang:skript}). Eine vollständig automatisierte Variante über einen Cross-Language-Differenzfuzzer, wie ihn das Übersetzungs-Framework Fluorine enthält~\parencite{eniser2025realworld}, ist für die Bachelorarbeit vorgesehen.
 
 \subsubsection{Durchführung und Befunde des manuellen Vergleichs (zweiter Durchlauf)} \label{sec:io-befunde}
 
