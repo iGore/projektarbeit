@@ -15,7 +15,7 @@
   \newcommand{\AnhangFortsetzung}{%
     \multicolumn{4}{l}{\textit{Fortsetzung von Tabelle~\ref{tab:io-vergleich}}} \\
     \hline
-    \textbf{F} & \textbf{Funktionalität} & \textbf{Geplantes Verfahren} & \textbf{Im zweiten Durchlauf durchgeführt} \\
+    \textbf{F} & \textbf{Funktionalität} & \textbf{Geplantes Verfahren} & \textbf{Im manuellen Vergleich durchgeführt} \\
     \hline
     \endhead
     \hline
@@ -26,9 +26,9 @@
 
 \begin{small}
 \begin{longtable}{|p{0.7cm}|p{2.6cm}|p{7.4cm}|p{3.4cm}|}
-\caption{Geplantes Black-Box-Verifikationsverfahren je Funktionalität für den I/O-Vergleich zwischen \texttt{davglass/license-checker} (Node.js) und der Go-Zielimplementierung. Die rechte Spalte gibt an, was davon im zweiten Durchlauf durchgeführt wurde (vgl.\ Tabelle~\ref{tab:io-befunde}).} \label{tab:io-vergleich} \\
+\caption{Geplantes Black-Box-Verifikationsverfahren je Funktionalität für den I/O-Vergleich zwischen \texttt{davglass/license-checker} (Node.js) und der Go-Zielimplementierung. Die rechte Spalte gibt an, was davon im manuellen Vergleich durchgeführt wurde (vgl.\ Tabelle~\ref{tab:io-befunde}).} \label{tab:io-vergleich} \\
 \hline
-\textbf{F} & \textbf{Funktionalität} & \textbf{Geplantes Verfahren} & \textbf{Im zweiten Durchlauf durchgeführt} \\
+\textbf{F} & \textbf{Funktionalität} & \textbf{Geplantes Verfahren} & \textbf{Im manuellen Vergleich durchgeführt} \\
 \hline
 \endfirsthead
 \AnhangFortsetzung
@@ -53,9 +53,9 @@
 \end{longtable}
 \end{small}
 
-\subsection{Vergleichsskript des dritten Durchlaufs} \label{anhang:skript}
+\subsection{Vergleichsskript der Nachprüfung} \label{anhang:skript}
 
-Listing~\ref{lst:lcdiff} zeigt das Skript, mit dem Quell- und Zielsystem im dritten Durchlauf verglichen wurden. Die Liste der Aufrufe ist gekürzt; die vollständige Liste für Projekt~A entspricht den Zeilen von Tabelle~\ref{tab:anhang-ergebnisse}.
+Listing~\ref{lst:lcdiff} zeigt das Skript, mit dem Quell- und Zielsystem in der Nachprüfung verglichen wurden. Die Liste der Aufrufe ist gekürzt; die vollständige Liste für Projekt~A entspricht den Zeilen von Tabelle~\ref{tab:anhang-ergebnisse}.
 
 \begin{lstlisting}[style=codestyle, caption={Skript für den byteweisen I/O-Vergleich (gekürzt)}, label=lst:lcdiff, breaklines=true, basicstyle=\ttfamily\footnotesize]
 #!/bin/zsh
@@ -95,7 +95,7 @@ Projekt~A deklariert die Abhängigkeiten \texttt{express@4.18.2}, \texttt{@babel
 
 \begin{small}
 \begin{longtable}{|p{0.6cm}|p{7.6cm}|p{1.0cm}|p{4.9cm}|}
-\caption{Einzelergebnisse des byteweisen I/O-Vergleichs für Projekt~A im dritten Durchlauf} \label{tab:anhang-ergebnisse} \\
+\caption{Einzelergebnisse des byteweisen I/O-Vergleichs für Projekt~A in der Nachprüfung} \label{tab:anhang-ergebnisse} \\
 \hline
 \textbf{Nr.} & \textbf{Argumente} & \textbf{Exit} & \textbf{Befund} \\
 \hline
