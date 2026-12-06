@@ -7,6 +7,23 @@
 
 \subsection{Geplantes Verifikationsverfahren und Umsetzungsstand} \label{anhang:plan}
 
+% Fortsetzungskopf und -fuss nur im PDF: tex4ht (HTML-Build) kennt keine
+% Seitenumbrueche und bricht an \multicolumn in \endhead/\endfoot ab.
+\ifdefined\HCode
+  \newcommand{\AnhangFortsetzung}{}
+\else
+  \newcommand{\AnhangFortsetzung}{%
+    \multicolumn{4}{l}{\textit{Fortsetzung von Tabelle~\ref{tab:io-vergleich}}} \\
+    \hline
+    \textbf{F} & \textbf{Funktionalität} & \textbf{Geplantes Verfahren} & \textbf{Im zweiten Durchlauf durchgeführt} \\
+    \hline
+    \endhead
+    \hline
+    \multicolumn{4}{r}{\textit{Fortsetzung auf der nächsten Seite}} \\
+    \endfoot%
+  }
+\fi
+
 \begin{small}
 \begin{longtable}{|p{0.7cm}|p{2.6cm}|p{7.4cm}|p{3.4cm}|}
 \caption{Geplantes Black-Box-Verifikationsverfahren je Funktionalität für den I/O-Vergleich zwischen \texttt{davglass/license-checker} (Node.js) und der Go-Zielimplementierung. Die rechte Spalte gibt an, was davon im zweiten Durchlauf durchgeführt wurde (vgl.\ Tabelle~\ref{tab:io-befunde}).} \label{tab:io-vergleich} \\
@@ -14,20 +31,9 @@
 \textbf{F} & \textbf{Funktionalität} & \textbf{Geplantes Verfahren} & \textbf{Im zweiten Durchlauf durchgeführt} \\
 \hline
 \endfirsthead
-
-\multicolumn{4}{l}{\textit{Fortsetzung von Tabelle~\ref{tab:io-vergleich}}} \\
-\hline
-\textbf{F} & \textbf{Funktionalität} & \textbf{Geplantes Verfahren} & \textbf{Im zweiten Durchlauf durchgeführt} \\
-\hline
-\endhead
-
-\hline
-\multicolumn{4}{r}{\textit{Fortsetzung auf der nächsten Seite}} \\
-\endfoot
-
+\AnhangFortsetzung
 \hline
 \endlastfoot
-
 001 & CLI-Optionsmodell & Vergleich von Stdout, Stderr und Exit-Code für alle dokumentierten Flag-Kombinationen, für \texttt{-{}-help}/\texttt{-{}-version} sowie für gezielt ungültige Flag-Kombinationen. & teilweise: nur \texttt{-{}-help} und \texttt{-{}-version} \\
 \hline
 002 & Abhängigkeits\-graph laden & Drei Referenz-Repositories durchlaufen: ein flaches Projekt mit wenigen Direkt-Abhängigkeiten, ein mittelgroßes Projekt mit Dev-/Peer-Abhängigkeiten und ein Projekt mit zyklischen Verweisen. Vergleich der traversierten Modulmengen. & teilweise: nur flaches Projekt \\
