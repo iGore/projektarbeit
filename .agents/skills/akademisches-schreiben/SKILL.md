@@ -159,6 +159,9 @@ Kurzregel für jeden Satz:
 6. Keine Wertadjektive ohne Maßstab (nahtlos, robust, umfassend, innovativ).
 7. Keine Füllformeln und keine Schlussfloskeln („Es ist wichtig zu beachten", „Zusammenfassend lässt sich sagen").
 8. Keine Gedankenstriche, kein Fettdruck im Fließtext, keine Emojis, keine Chat-Reste.
+9. Satzlänge und Satzbau wechseln. Auf einen langen, erklärenden Satz folgt ein kurzer, der die Aussage nennt. Manche Sätze bleiben ohne Nebensatz.
+10. Satzanfänge wechseln: mal das Subjekt, mal das Ergebnis, mal eine Zeit- oder Ortsangabe. Drei Sätze in Folge mit demselben ersten Wort umstellen.
+11. Zusammenfassung, Einleitung und Fazit nennen eigene Zahlen, Befunde und Quellen. Ein Absatz, der unverändert in eine andere Arbeit zum Thema passen würde, wird ersetzt.
 
 Prüfung vor jedem Commit mit geändertem Fließtext:
 

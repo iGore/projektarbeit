@@ -129,6 +129,23 @@ Vermeiden: „Es ist wichtig zu beachten, dass", „Es sei darauf hingewiesen, d
 
 Besser: Den Satz mit seinem Subjekt beginnen.
 
+### 2.8 Gleichförmiger Satzbau
+
+Dieser Abschnitt stammt aus der Rückmeldung eines Prüfwerkzeugs zur Zusammenfassung dieser Arbeit (Dezember 2026) und steht so nicht in der Wikipedia. Das Werkzeug liest den Text in Passagen von etwa 350 Wörtern und nannte vier Auffälligkeiten.
+
+| Auffälligkeit | Gegenmittel |
+|---|---|
+| Alle Sätze sind ungefähr gleich lang | Auf einen langen, erklärenden Satz folgt ein kurzer, der die Aussage nennt |
+| Mehrere Sätze beginnen mit demselben Wort („Der", „Die", „Im") | Anfänge wechseln: Subjekt, Ergebnis, Zeit- oder Ortsangabe |
+| Jeder Satz hat einen Nebensatz | Einfache Hauptsätze dazwischensetzen |
+| Die Passage fasst zusammen und argumentiert nicht | Eigene Zahlen, Befunde, Quellen und Folgerungen einsetzen |
+
+Beispiel. Vermeiden: „Der erste Durchlauf erzeugte kein lauffähiges Binary, und der Verifier erkannte den Mangel nicht, weil seine Checkliste unvollständig war." Besser: „Der erste Durchlauf erzeugte Bibliothekscode und Tests, aber kein `main.go`. Bemerkt hat die Pipeline das nicht."
+
+Die letzte Tabellenzeile betrifft vor allem Zusammenfassung, Einleitung und Fazit. Prüffrage: Würde der Absatz unverändert in eine andere Arbeit zum selben Thema passen? Dann fehlt das Eigene, also Messwerte aus Kapitel 5, die konkrete Ursache eines Befunds oder die Grenze der Aussage.
+
+Das Skript prüft diesen Abschnitt nicht. Lautes Lesen hilft: Gleichförmiger Rhythmus fällt beim Hören auf.
+
 ## 3. Formale Muster
 
 | Muster | Regel für diese Arbeit |
