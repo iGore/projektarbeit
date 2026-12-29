@@ -16,11 +16,20 @@ Als Lösungsansatz wird eine Migrationsstrategie verfolgt, die nicht auf direkte
 
 Die Erstellung und Nutzung dieser Spezifikationen soll durch einen orchestrierten Verbund spezialisierter Subagents erfolgen. Dadurch werden Analyse, Spezifikation, Planung und Generierung in abgegrenzte Rollen zerlegt. Vergleichbare arbeitsteilige Muster wurden bereits in agentischen Software-Engineering-Ansätzen untersucht \parencite{qian2024chatdev,wang2025surveyagents}.
 
-\subsection{Zielsetzung der Migrations-Pipeline}
+\subsection{Zielsetzung und Forschungsfragen} \label{sec:forschungsfragen}
 
 Ziel der Projektarbeit ist die Konzeption und prototypische Implementierung einer automatisierten Migrations-Pipeline auf Basis orchestrierter Subagents. Im Folgenden wird ausschließlich der Begriff \emph{Proof of Concept (PoC)} verwendet, der die konkrete Umsetzung der Pipeline an einem Fallbeispiel bezeichnet, ohne den Anspruch einer produktionsreifen Implementierung. Der PoC soll zeigen, dass sich aus bestehendem Quellcode präzise technische Spezifikationen in Markdown gewinnen lassen, auf denen die Code-Generierung anschließend aufbaut. Agenten und Analysewerkzeuge sind über standardisierte Schnittstellen gekoppelt \parencite{mcpdocs}.
 
 Als konkreter PoC dient die Migration des Node.js-basierten Lizenz-Checkers \texttt{davglass/license-checker} nach Go. Das Werkzeug ermittelt die Lizenzen aller Abhängigkeiten eines Node.js-Projekts, kann sie gegen eine Lizenz-Policy prüfen und gibt einen Bericht in mehreren Formaten aus. Mit CLI-Schnittstelle, Datei- und Paketmetadatenverarbeitung sowie definiertem Ein- und Ausgabeverhalten ist es groß genug für einen Durchstich durch alle Pipelinephasen und klein genug für den Rahmen der Projektarbeit.
+
+Untersucht werden daran zwei Forschungsfragen:
+
+\begin{enumerate}
+\item Reicht eine aus dem Quellcode rekonstruierte Spezifikation aus, um ein verhaltensgleiches Zielsystem zu erzeugen, ohne dass der codeerzeugende Agent (Builder) den Code der Anwendung liest?
+\item Reicht ein Rollenverbund mit einem getrennten Prüfagenten (Verifier) aus, um Abweichungen vom Quellsystem zu erkennen, oder ist zusätzlich ein Vergleich mit dem Original nötig?
+\end{enumerate}
+
+Als verhaltensgleich gilt das Zielsystem, wenn es in den aufgezeichneten Referenzfällen dieselben Ausgaben, Exit-Codes und Dateien erzeugt wie das Original. Ob der Weg über Spezifikationen einer direkten Übersetzung überlegen ist, beantwortet die Arbeit nicht. Dafür fehlt ein Vergleichslauf.
 
 \subsection{Abgrenzung auf textbasierte Spezifikationen}
 

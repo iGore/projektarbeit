@@ -205,7 +205,7 @@ Die Zahl von 550 Fällen klingt breiter, als die Abdeckung ist. 510 Fälle verwe
 
 Das Zielsystem stimmt in allen 550 Fällen mit dem Original überein. Dazu gehören auch die Fälle, in denen das Original scheitert: Das Zielsystem gibt dieselbe Meldung aus und beendet sich mit demselben Exit-Code.
 
-Damit lässt sich die in Kapitel~\ref{konzeption} gestellte Frage beantworten, ob die Neuimplementierung ohne Rückgriff auf den Code der Anwendung auskommt. Der Builder hat ihn in diesem Durchlauf nicht gelesen; die Sitzungsdaten enthalten keinen solchen Zugriff. Gelesen hat er den Code der Bibliotheken, die er nachbaute. Die Spezifikation trug also das Verhalten der Anwendung selbst, nicht aber das der Pakete darunter. Ein Vorbehalt bleibt, weil die Sprachmodelle das Original aus ihren Trainingsdaten kennen könnten (vgl.\ Abschnitt~\ref{sec:validitaet}). Für dieses Fallbeispiel ist das Entwurfsziel in dieser eingeschränkten Form erreicht.
+Damit lässt sich die erste Forschungsfrage beantworten, ob die Neuimplementierung ohne Rückgriff auf den Code der Anwendung auskommt. Der Builder hat ihn in diesem Durchlauf nicht gelesen; die Sitzungsdaten enthalten keinen solchen Zugriff. Gelesen hat er den Code der Bibliotheken, die er nachbaute. Die Spezifikation trug also das Verhalten der Anwendung selbst, nicht aber das der Pakete darunter. Ein Vorbehalt bleibt, weil die Sprachmodelle das Original aus ihren Trainingsdaten kennen könnten (vgl.\ Abschnitt~\ref{sec:validitaet}). Für dieses Fallbeispiel ist das Entwurfsziel in dieser eingeschränkten Form erreicht.
 
 Eine Lücke bleibt sichtbar. Die beiden blockierten Aufgaben betreffen ein Verhalten, das die Referenzfälle nicht enthalten. Der Vergleich sagt darüber nichts aus.
 
