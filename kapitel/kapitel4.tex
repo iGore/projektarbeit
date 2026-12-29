@@ -62,7 +62,34 @@ Bei der Steuerung eines agentischen Workflows müssen Übergaben zwischen den Ro
 
 Ein praktisches Problem der Migration liegt im Mapping von Bibliotheks-Abhängigkeiten. Unterschiede zwischen Ökosystemen erfordern die Entscheidung, ob Funktionen direkt übertragen, angepasst oder auf alternative Bibliotheken abgebildet werden müssen. Im PoC ist das Problem konkret. Das Quellsystem stützt sich auf zehn npm-Pakete, darunter \texttt{nopt} für die Kommandozeilenargumente, \texttt{read-installed} für das Einlesen des Abhängigkeitsbaums und drei Pakete für SPDX-Lizenzausdrücke. Keines davon lässt sich unverändert übernehmen. Der Architect hat fast durchgehend den Nachbau gewählt, und das Zielsystem kommt ohne fremde Go-Pakete aus. Ein Beispiel zeigt, warum: \texttt{nopt} erkennt auch eindeutig abgekürzte Optionen und behält unbekannte bei. Das verbreitete Go-Paket \texttt{pflag} sichert dieses Verhalten in seiner Dokumentation nicht zu. Der Nachbau hat seinen Preis. Mit den Bibliotheken wächst das Zielsystem auf ein Mehrfaches der knapp 1000 Zeilen, die das Quellsystem selbst umfasst.
 
-Beobachten lässt sich eine Ausführung der Pipeline auf zwei Wegen. Die Sitzungsdatenbank von OpenCode hält fest, welche Subagents in welcher Reihenfolge liefen. Zusätzlich überträgt ein Plugin jeden Modell- und Werkzeugaufruf an Langfuse,\footnote{\url{https://langfuse.com}} wo sich Dauer, Tokenverbrauch und Kosten je Rolle auswerten lassen. Diese Daten haben den Entwurf verändert. Sie zeigten etwa, dass der Analyzer den größten Teil seiner Lesezugriffe auf Bibliothekscode verwendete, woraufhin sein Profil diesen Zugriff begrenzte. Für agentische SE-Workflows ist eine solche Beobachtbarkeit wesentlich, weil nur so Ausführungsfehler, Schleifenbildungen und instabile Prompt-Konfigurationen systematisch nachvollzogen werden können \parencite{yang2024sweagent}.
+\subsection{Beobachtung der Durchläufe mit Langfuse} \label{sec:langfuse}
+
+Beobachten lässt sich eine Ausführung der Pipeline auf zwei Wegen. Die Sitzungsdatenbank von OpenCode hält lokal fest, welche Subagents in welcher Reihenfolge liefen. Zusätzlich überträgt ein Plugin jeden Modell- und Werkzeugaufruf an Langfuse,\footnote{\url{https://langfuse.com}} eine Plattform zur Aufzeichnung und Auswertung von LLM-Anwendungen. Dort lassen sich Dauer, Tokenverbrauch und Kosten je Rolle auswerten.
+
+\subsubsection{Integration in OpenCode}
+
+Die Anbindung braucht keinen eigenen Code. Langfuse stellt ein Plugin für OpenCode bereit,\footnote{\url{https://github.com/langfuse/opencode-observability-plugin}} das in \texttt{opencode.jsonc} mit einer Zeile eingetragen wird (Listing~\ref{lst:langfuse}). OpenCode lädt es beim Start. Die Zugangsschlüssel stehen in einer Datei im Benutzerverzeichnis und damit außerhalb des Repositorys. An den Agentenprofilen und Skills ändert sich nichts, die Agenten bemerken die Aufzeichnung nicht.
+
+\begin{lstlisting}[style=codestyle, caption={Einbindung von Langfuse in OpenCode (Schlüssel ausgelassen)}, label=lst:langfuse]
+opencode.jsonc (im Repository)
+
+"plugins": ["@langfuse/opencode-observability-plugin@latest"]
+
+~/.config/opencode/opencode-langfuse.json (lokal)
+
+{ "publicKey": "...", "secretKey": "...",
+  "baseUrl": "https://cloud.langfuse.com" }
+\end{lstlisting}
+
+Die Aufzeichnung ist als Baum aufgebaut. Startet der Orchestrator einen Subagent, hängt dessen Arbeitsschritt unter dem Aufruf, der ihn ausgelöst hat. Darunter folgen die einzelnen Modellaufrufe und unter diesen die Werkzeugaufrufe. Zu jedem Modellaufruf speichert Langfuse die Rolle, das Modell, Ein- und Ausgabe, die Dauer und den Tokenverbrauch. So lässt sich von einer auffälligen Summe bis zu dem Aufruf hinabsteigen, der sie verursacht hat. Übertragen werden dabei auch Prompts und gelesener Quellcode. Beim öffentlichen Quellsystem ist das unproblematisch. Für vertraulichen Code käme eher eine selbst betriebene Langfuse-Instanz infrage.
+
+Diese Daten haben den Entwurf verändert. Sie zeigten etwa, dass der Analyzer den größten Teil seiner Lesezugriffe auf Bibliothekscode verwendete, woraufhin sein Profil diesen Zugriff begrenzte. Der Builder startete neben jedem Testlauf noch einen eigenen Build, obwohl \texttt{go test} den Code ohnehin übersetzt; auch das regelt nun sein Profil. Für agentische SE-Workflows ist eine solche Beobachtbarkeit wesentlich, weil nur so Ausführungsfehler, Schleifenbildungen und instabile Prompt-Konfigurationen systematisch nachvollzogen werden können \parencite{yang2024sweagent}.
+
+\subsubsection{Darstellung der API-Kosten}
+
+Die Pipeline lief über ein Abonnement. Einzelne Aufrufe werden dabei nicht berechnet, und OpenCode verbucht für jeden von ihnen Kosten von null. Langfuse zeigt trotzdem einen Betrag an. Fehlt eine Kostenangabe, multipliziert die Plattform die gemeldeten Token mit den hinterlegten Listenpreisen des Modells.\footnote{\url{https://langfuse.com/docs/observability/features/token-and-cost-tracking}} Das Ergebnis sind die Kosten, die bei einer Abrechnung über die API angefallen wären.
+
+Der angezeigte Betrag ist allerdings zu niedrig. Langfuse ordnet Token und Preise über gleichlautende Bezeichnungen zu. Das Plugin meldet Cache- und Reasoning-Token als \texttt{cache\_read} und \texttt{reasoning}, die Preistabelle führt sie unter anderen Namen. Beide Anteile werden zwar gezählt, aber nicht bepreist. Auch der Aufschlag für sehr große Aufrufe (vgl.\ Abschnitt~\ref{sec:aufwand}) greift nicht, weil Langfuse den Cache bei der Größe nicht mitrechnet. Für den ausgewerteten Durchlauf zeigt Langfuse deshalb 9,75 US-Dollar an. Mit allen Tokenarten, dem Aufschlag und den Listenpreisen von OpenAI\footnote{\url{https://developers.openai.com/api/docs/pricing}, abgerufen am 29.12.2026.} sind es 26,95 US-Dollar. Diese Arbeit verwendet den zweiten Wert. Er ist aus den Tokenzahlen der Sitzungsdatenbank berechnet, die mit denen in Langfuse übereinstimmen. Beheben ließe sich die Lücke mit einer eigenen Modelldefinition in Langfuse, die Preise für beide Bezeichnungen enthält.
 
 \subsection{Entwicklung der Pipeline} \label{sec:entwicklung}
 
