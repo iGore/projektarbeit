@@ -6,7 +6,7 @@ Dieses Kapitel beschreibt die Durchführung der Pipeline am konkreten Migrations
 
 Demonstrationsszenario ist die in Kapitel~\ref{implementierung} beschriebene Migration des Node.js-basierten Lizenz-Checkers \texttt{davglass/license-checker} nach Go. Das Werkzeug ist klein genug für einen vollständigen Durchstich durch alle Pipelinephasen, lässt sich in abgegrenzte Funktionalitäten zerlegen und besitzt ein hinreichend definiertes Ein- und Ausgabeverhalten für einen I/O-Vergleich.
 
-\subsection{Durchführung des spezifikationsgetriebenen Workflows}
+\subsection{Durchführung des spezifikationsgetriebenen Workflows} \label{sec:durchfuehrung}
 
 Die Pipeline entstand schrittweise und wurde während der Entwicklung vielfach ausgeführt (vgl.\ Abschnitt~\ref{sec:entwicklung}). Ausgewertet wird hier allein der letzte Durchlauf vom 28.~Dezember 2026. Er entspricht dem Stand, den Kapitel~\ref{implementierung} beschreibt. Tabelle~\ref{tab:versuchsumgebung} fasst die Versuchsumgebung zusammen.
 
@@ -68,9 +68,11 @@ F-007 & Berichtsausgabe & Schreibt den Bericht in einem von fünf Formaten auf d
 \label{tab:funktionalitaeten}
 \end{table}
 
+Bei der Prüfung von Phase~1 wich der Verifier vom Entwurf ab. Vorgesehen war, dass er die Artefakte nur an ihren eigenen Vorgaben misst. Tatsächlich rief er über CodeGraphContext Teile von \texttt{lib/index.js} und die Datei \texttt{lib/args.js} ab, dazu Code von Bibliotheken. Seine Checkliste legt das nahe, denn sie fragt auch, ob im Code sichtbares Verhalten ausgelassen wurde. Der Blick in den Code half. Der Analyzer hatte behauptet, eine Regel könne die Reihenfolge der Datensätze verändern. Der Verifier widerlegte das anhand der Schleife im Original, und die Analyse wurde samt zwei Spezifikationen korrigiert. In Phase~3 griff er nicht mehr auf den Code der Anwendung zu. Der Vorgang zeigt zugleich eine Schwäche des Aufbaus: Wer welchen Code lesen soll, steht nur in Anweisungen. Lassen diese eine Lücke, hält keine technische Sperre den Agenten auf.
+
 In Phase~2 legte der Architect Paketstruktur, Bibliotheksentscheidungen und Reihenfolge fest, und je Funktionalität entstand ein Plan. Phase~3 bearbeitete die Funktionalitäten in dieser Reihenfolge. Der Task Decomposer teilte sie in insgesamt 276 Aufgaben auf, von denen der Builder 274 abschloss. Der Verifier führte nach jeder Funktionalität Build und Tests aus und startete das Programm mit den Beispielen der Spezifikation.
 
-Tabelle~\ref{tab:umfang} stellt den Umfang vor und nach der Migration gegenüber. Die Anwendung selbst hat 989 Zeilen JavaScript und wurde vollständig portiert. Der weitaus größere Teil des Codes liegt in den Bibliotheken: 58 npm-Pakete mit zusammen 14\,556 Zeilen. Davon benannte der Architect Dateien aus 34 Paketen zum Nachbau. Auch aus ihnen übertrug der Builder nur, was \texttt{license-checker} benutzt.
+Tabelle~\ref{tab:umfang} stellt den Umfang vor und nach der Migration gegenüber. Die Anwendung selbst hat 989 Zeilen JavaScript. Portiert wurde davon alles, was beim Aufruf über die Kommandozeile erreichbar ist. Zwei Teile ließ der Analyzer bewusst aus: die Datei \texttt{lib/stack.js} mit 43 Zeilen, die kein anderer Teil der Anwendung verwendet, und die JavaScript-Schnittstelle, über die andere Node.js-Programme \texttt{license-checker} als Bibliothek einbinden können. Der weitaus größere Teil des Codes liegt in den Bibliotheken: 58 npm-Pakete mit zusammen 14\,556 Zeilen. Davon benannte der Architect Dateien aus 34 Paketen zum Nachbau. Auch aus ihnen übertrug der Builder nur, was \texttt{license-checker} benutzt.
 
 Wie viel das ist, lässt sich nur schätzen. Dafür wurde das Original mit allen 550 Referenzfällen aus Abschnitt~\ref{sec:funktionale-validierung} erneut ausgeführt und aufgezeichnet, welche Codezeilen dabei durchlaufen werden.\footnote{Skript \texttt{scripts/measure-source-usage.py} im PoC-Repository.} In den benannten Dateien sind es 4180 von 7899. Zusammen mit der Anwendung ergibt das rund 5000 der 11\,758 vorhandenen Codezeilen, also etwa 42 Prozent. Der Wert ist eine Näherung. Der Builder hat auch Fehlerpfade übertragen, die kein Referenzfall auslöst, und manche Zeile läuft nur beim Laden eines Moduls mit.
 
