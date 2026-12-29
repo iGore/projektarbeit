@@ -213,36 +213,40 @@ Der Durchlauf dauerte gut fünf Stunden und benötigte 2024 Modellaufrufe. Tabel
 
 \begin{table}[H]
 \centering
-\begin{small}
-\begin{tabular}{|p{4.0cm}|p{3.0cm}|p{3.6cm}|}
+\begin{footnotesize}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|l|r|r|r|r|r|}
 \hline
-\textbf{Rolle} & \textbf{Modellaufrufe} & \textbf{Kosten in US-Dollar} \\
+\textbf{Rolle} & \textbf{Modell} & \textbf{Aufrufe} & \textbf{Input neu} & \textbf{Input Cache} & \textbf{Output} & \textbf{Kosten} \\
+ & & & (Tsd.) & (Mio.) & (Tsd.) & (US-Dollar) \\
 \hline
-Verifier & 260 & 2,98 \\
+Verifier & \texttt{gpt-6.2-sol} & 260 & 1027 & 21,2 & 109 & 2,98 \\
 \hline
-Builder & 907 & 2,60 \\
+Builder & \texttt{gpt-6.1-terra} & 907 & 1378 & 145,0 & 278 & 2,60 \\
 \hline
-Analyzer & 97 & 1,22 \\
+Analyzer & \texttt{gpt-6.2-sol} & 97 & 245 & 13,4 & 83 & 1,22 \\
 \hline
-Spec-Writer & 152 & 0,98 \\
+Spec-Writer & \texttt{gpt-6.1-terra} & 152 & 619 & 10,8 & 76 & 0,98 \\
 \hline
-Task Decomposer & 141 & 0,83 \\
+Task Decomposer & \texttt{gpt-6.1-terra} & 141 & 437 & 9,0 & 87 & 0,83 \\
 \hline
-Architect & 32 & 0,51 \\
+Architect & \texttt{gpt-6.2-sol} & 32 & 178 & 3,8 & 16 & 0,51 \\
 \hline
-Planner & 53 & 0,36 \\
+Planner & \texttt{gpt-6.1-terra} & 53 & 235 & 2,3 & 26 & 0,36 \\
 \hline
-Orchestrator & 382 & 0,27 \\
+Orchestrator & \texttt{gpt-6.1-terra} & 382 & 146 & 31,8 & 25 & 0,27 \\
 \hline
-\textbf{Summe} & \textbf{2024} & \textbf{9,75} \\
+\textbf{Summe} & & \textbf{2024} & \textbf{4265} & \textbf{237,4} & \textbf{699} & \textbf{9,75} \\
 \hline
 \end{tabular}
-\end{small}
-\caption{Modellaufrufe und Kosten zu Listenpreisen je Rolle, ausgewertet mit Langfuse}
+\end{footnotesize}
+\caption{Modellaufrufe, Token und Kosten zu Listenpreisen je Rolle, ausgewertet mit Langfuse. Output enthält auch die Reasoning-Token; Abweichungen in den Summen entstehen durch Rundung.}
 \label{tab:aufwand}
 \end{table}
 
-Das Prüfen kostete in diesem Durchlauf mehr als das Programmieren. Zum Teil liegt das am Modell, denn der Verifier nutzt das teurere der beiden. Er läuft aber auch nach jeder Funktionalität und wiederholt dabei die Beispiele der vorherigen. Rekonstruktion und Planung, also Analyzer, Spec-Writer, Architect, Planner und Task Decomposer, machen zusammen 3,90 US-Dollar aus. Das ist der Teil, den eine direkte Übersetzung einsparen würde. Ob sie mit weniger Aufwand zum gleichen Ergebnis käme, wurde nicht untersucht.
+Rund 98 Prozent des Inputs stammen aus dem Cache. Ein Agent schickt bei jedem Aufruf seinen bisherigen Verlauf erneut mit, und dieser Teil wird deutlich günstiger berechnet. Am stärksten fällt das beim Builder auf, der die meisten Aufrufe hat.
+
+Das Prüfen kostete in diesem Durchlauf mehr als das Programmieren. Zum Teil liegt das am Modell. Die drei Rollen mit \texttt{gpt-6.2-sol} kommen auf 19 Prozent der Aufrufe, verursachen aber 48 Prozent der Kosten. Der Verifier läuft außerdem nach jeder Funktionalität und wiederholt dabei die Beispiele der vorherigen. Rekonstruktion und Planung, also Analyzer, Spec-Writer, Architect, Planner und Task Decomposer, machen zusammen 3,90 US-Dollar aus. Das ist der Teil, den eine direkte Übersetzung einsparen würde. Ob sie mit weniger Aufwand zum gleichen Ergebnis käme, wurde nicht untersucht.
 
 \subsection{Grenzen der Aussagekraft} \label{sec:validitaet}
 
