@@ -234,13 +234,62 @@ Arbeitsverzeichnis und Umgebungsvariablen & 7 & 7 \\
 
 Ein Fall gilt als identisch, wenn \texttt{stdout}, \texttt{stderr}, Exit-Code und alle erzeugten Dateien byteweise übereinstimmen. Verändert wurden die Aufzeichnungen nur in einem Punkt: In 100 Fällen wurden die Stacktraces der Node.js-Laufzeit aus der Fehlerausgabe entfernt, weil ein Go-Programm sie nicht erzeugen kann. Die Fehlermeldungen selbst blieben erhalten. Das Vergleichsskript steht in Anhang~\ref{anhang:skript}.
 
+Wie die Fälle zustande kommen, zeigt Tabelle~\ref{tab:kombinationen}. Der Faktor~5 steht für die fünf Ausgabeformate Baum, JSON, CSV, Markdown und Zusammenfassung.
+
+\begin{table}[H]
+\centering
+\begin{footnotesize}
+\begin{tabular}{|p{2.7cm}|p{7.5cm}|p{1.8cm}|p{1.0cm}|}
+\hline
+\textbf{Gruppe} & \textbf{Was variiert} & \textbf{Rechnung} & \textbf{Fälle} \\
+\hline
+\multicolumn{4}{|l|}{\emph{Vollständig kombiniert}} \\
+\hline
+\raggedright Auswahl & \raggedright \texttt{-{}-production}, \texttt{-{}-development}, \texttt{-{}-direct}, \texttt{-{}-unknown}, \texttt{-{}-onlyunknown} und \texttt{-{}-excludePrivatePackages}, jeweils mit und ohne & $2^6 \cdot 5$ & 320 \\
+\hline
+\raggedright Darstellung & \raggedright relative Pfade, eigenes Format und Farbe, jeweils mit und ohne & $2^3 \cdot 5$ & 40 \\
+\hline
+\multicolumn{4}{|l|}{\emph{Ausgewählte Beispiele}} \\
+\hline
+\raggedright Optionen mit Wert & \raggedright 18 Angaben für \texttt{-{}-exclude}, \texttt{-{}-packages}, \texttt{-{}-excludePackages}, \texttt{-{}-failOn}, \texttt{-{}-onlyAllow}, \texttt{-{}-customPath} und \texttt{-{}-csvComponentPrefix} & $18 \cdot 5$ & 90 \\
+\hline
+\raggedright Eingaben & \raggedright acht weitere Projektverzeichnisse, darunter ein leeres, ein fehlerhaftes und ein nicht vorhandenes & $8 \cdot 5$ & 40 \\
+\hline
+\raggedright Ausgabedateien & \raggedright vier Kombinationen aus \texttt{-{}-out}, \texttt{-{}-files} und eigenem Format & $4 \cdot 5$ & 20 \\
+\hline
+\raggedright Einzelne Aufrufe & \raggedright Hilfe, Version und Eigenheiten der Argumente (18), Vorrang von Optionen (15), Arbeitsverzeichnis und Umgebung (7) & & 40 \\
+\hline
+\multicolumn{3}{|l|}{\textbf{Summe}} & \textbf{550} \\
+\hline
+\end{tabular}
+\end{footnotesize}
+\caption{Zusammensetzung der 550 Referenzfälle}
+\label{tab:kombinationen}
+\end{table}
+
+Vollständig kombiniert sind damit nur Optionen mit zwei Zuständen. Bei frei wählbaren Werten geht das nicht, dort enthält die Referenz Beispiele. Für \texttt{-{}-exclude} sind es vier Werte und ein Aufruf ohne Wert, für \texttt{-{}-customPath} zwei gültige Dateien, eine fehlerhafte und eine fehlende. Die beiden Abweichungen aus Abschnitt~\ref{sec:durchfuehrung} kommen darin nicht vor: weder ein unsichtbares Leerzeichen vor dem Lizenznamen noch eine Verknüpfung, die auf sich selbst verweist. Gefunden hat sie der Verifier, als er das Programm gegen die Spezifikation prüfte.
+
 Die Zahl von 550 Fällen klingt breiter, als die Abdeckung ist. 510 Fälle verwenden dasselbe Testprojekt mit 17 installierten Paketen, die übrigen 40 verteilen sich auf acht weitere Eingaben. Viele Kombinationen führen außerdem zum selben Ergebnis: Unter den 550 Fällen gibt es 212 verschiedene Ergebnisse aus Ausgabe, Exit-Code und erzeugten Dateien. Die Referenz prüft damit vor allem, ob die Optionen richtig zusammenwirken. Über die Vielfalt realer Projekte sagt sie wenig.
 
 \subsubsection{Ergebnis} \label{sec:endstand}
 
 Das Zielsystem stimmt in allen 550 Fällen mit dem Original überein. Dazu gehören auch die Fälle, in denen das Original scheitert: Das Zielsystem gibt dieselbe Meldung aus und beendet sich mit demselben Exit-Code.
 
-Damit lässt sich die erste Forschungsfrage beantworten, ob die Neuimplementierung ohne Rückgriff auf den Code der Anwendung auskommt. Der Builder hat ihn in diesem Durchlauf nicht gelesen; die Sitzungsdaten enthalten keinen solchen Zugriff. Gelesen hat er den Code der Bibliotheken, die er nachbaute, insgesamt Dateien aus 37 npm-Paketen.\footnote{Abschnitt~\ref{sec:durchfuehrung} nennt 34 zum Nachbau benannte Pakete und zählt dabei nur solche mit JavaScript-Code. Von diesen las der Builder 32. Hinzu kamen drei Pakete, die nur Daten enthalten, und zwei, auf denen nachgebaute Bibliotheken aufbauen.} Die Spezifikation trug also das Verhalten der Anwendung selbst, nicht aber das der Pakete darunter. Ein Vorbehalt bleibt, weil die Sprachmodelle das Original aus ihren Trainingsdaten kennen könnten (vgl.\ Abschnitt~\ref{sec:validitaet}). Für dieses Fallbeispiel ist das Entwurfsziel in dieser eingeschränkten Form erreicht.
+\subsubsection{Stichprobe mit echten Projekten} \label{sec:stichprobe}
+
+Weil die Referenz wenig über reale Projekte sagt, wurden Original und Zielsystem zusätzlich an fünf echten Node.js-Projekten verglichen. Eines davon ist das Quellsystem selbst. Die Projekte enthalten zwischen 9 und 1591 Pakete, zusammen 1837. Aufgerufen wurden beide Programme mit \texttt{-{}-json} und dem Projektverzeichnis.
+
+Byteweise gleich war die Ausgabe nur beim kleinsten Projekt. In den vier anderen weicht bei insgesamt 31 Paketen das Feld \texttt{repository} ab. Beim Paket \texttt{abbrev} gibt das Original \texttt{https://github.com/isaacs/abbrev-js} aus, das Zielsystem dieselbe Adresse mit \texttt{http}. Die Lizenzangaben stimmen bei allen 1837 Paketen überein. Im größten Projekt unterscheiden sich außerdem einige Pfade. Sie sind nicht mitgezählt, weil dort schon das Original bei Wiederholung verschiedene Pfade liefert.
+
+Der Fehler liegt im Nachbau einer Bibliothek. \texttt{hosted-git-info} vereinheitlicht Adressen von GitHub und ähnlichen Diensten, bevor die Anwendung sie weiterverarbeitet. Diesen Schritt führt das Zielsystem nur für die Kurzform \texttt{name/projekt} aus, nicht für Adressen, die mit \texttt{http} oder \texttt{ssh} beginnen. Die Umformungen der Anwendung selbst sind richtig übertragen. Der Builder hatte den Bibliothekscode vollständig gelesen und in \texttt{BUILD.md} sogar vermerkt, dass solche Adressen noch zu prüfen seien. In der Referenz kommen sie nicht vor, und auch die Berichte des Verifiers erwähnen sie nicht.
+
+Eine zweite Abweichung hängt vom Aufruf ab. Wird das Arbeitsverzeichnis über einen symbolischen Link erreicht, gibt das Original den aufgelösten Pfad aus, das Zielsystem den Pfad mit dem Link.
+
+\subsubsection{Antwort auf die erste Forschungsfrage} \label{sec:antwort}
+
+Damit lässt sich die erste Forschungsfrage beantworten, ob die Neuimplementierung ohne Rückgriff auf den Code der Anwendung auskommt. Der Builder hat ihn in diesem Durchlauf nicht gelesen; die Sitzungsdaten enthalten keinen solchen Zugriff. Gelesen hat er den Code der Bibliotheken, die er nachbaute, insgesamt Dateien aus 37 npm-Paketen.\footnote{Abschnitt~\ref{sec:durchfuehrung} nennt 34 zum Nachbau benannte Pakete und zählt dabei nur solche mit JavaScript-Code. Von diesen las der Builder 32. Hinzu kamen drei Pakete, die nur Daten enthalten, und zwei, auf denen nachgebaute Bibliotheken aufbauen.} Die Spezifikation trug also das Verhalten der Anwendung selbst, nicht aber das der Pakete darunter. Ein Vorbehalt bleibt, weil die Sprachmodelle das Original aus ihren Trainingsdaten kennen könnten (vgl.\ Abschnitt~\ref{sec:validitaet}). Für die Referenzfälle ist das Entwurfsziel in dieser eingeschränkten Form erreicht. Für beliebige Projekte gilt das nicht, wie die Stichprobe zeigt.
+
+Die Antwort gilt damit nur für eine von zwei Arten von Code. Für den Code der Anwendung genügte die Spezifikation in den Referenzfällen. Für die Bibliotheken ist die Frage offen. Zwar beschreibt die Analyse, was die Anwendung von ihnen benutzt, und enthält die SPDX-Listen vollständig. Der Builder las aber zusätzlich den Bibliothekscode, wie es sein Profil verlangt. Ob die Beschreibung allein gereicht hätte, zeigt der Durchlauf deshalb nicht. Auch das Lesen des Codes garantiert keinen richtigen Nachbau: Die falschen Adressen aus der Stichprobe entstanden, obwohl der Builder die Bibliothek kannte. Ein Teil des Lesens war doppelt: Von 51 Bibliotheksdateien, die der Builder vollständig abrief, hatten frühere Rollen 34 bereits vollständig gelesen.\footnote{Ermittelt aus dem Inhalt der Abfrageergebnisse in den Sitzungsdaten. Sehr kurze Dateien sind nicht mitgezählt.}
 
 Eine Lücke bleibt sichtbar. Die beiden blockierten Aufgaben betreffen ein Verhalten, das die Referenzfälle nicht enthalten. Der Vergleich sagt darüber nichts aus.
 
@@ -389,7 +438,7 @@ Die Befunde dieses Kapitels sind als explorative Einzelfallbeobachtung zu verste
 
 Schließlich fehlt eine Vergleichsbedingung: Es gab keinen Durchlauf ohne Spezifikationsebene, etwa eine direkte Übersetzung durch dasselbe Modell. Die Arbeit kann deshalb zeigen, dass der spezifikationsgetriebene Weg zu einem verhaltensgleichen Zielsystem führen kann, nicht aber, dass er einer direkten Übersetzung überlegen ist.
 
-\emph{Konstruktvalidität.} Übereinstimmung ist hier nur für die geprüften Fälle belegt. Die Referenz enthält weder zyklische Abhängigkeiten noch symbolische Links, fehlende Dateirechte oder interaktive Terminals. Abweichungen dort würden nicht auffallen. Die Projektverzeichnisse sind klein und künstlich angelegt, und 510 der 550 Fälle nutzen dasselbe. Wartbarkeit und Idiomatizität des Zielcodes wurden nicht gemessen.
+\emph{Konstruktvalidität.} Übereinstimmung ist hier nur für die geprüften Fälle belegt. Die Referenz enthält weder zyklische Abhängigkeiten noch symbolische Links, fehlende Dateirechte oder interaktive Terminals. Abweichungen dort würden nicht auffallen. Dass es sie gibt, zeigen die Abschlussprüfung (Abschnitt~\ref{sec:durchfuehrung}) und die Stichprobe (Abschnitt~\ref{sec:stichprobe}). Die Projektverzeichnisse sind klein und künstlich angelegt, und 510 der 550 Fälle nutzen dasselbe. Wartbarkeit und Idiomatizität des Zielcodes wurden nicht gemessen.
 
 \emph{Externe Validität.} Untersucht wurde ein einziges, vergleichsweise kleines CLI-Werkzeug mit einer festen Sprachkombination (Node.js nach Go). Ob sich die Befunde auf größere Systeme, andere Domänen oder andere Sprachpaare übertragen lassen, bleibt offen.
 
