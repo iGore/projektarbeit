@@ -68,7 +68,36 @@ F-007 & Berichtsausgabe & Schreibt den Bericht in einem von fünf Formaten auf d
 \label{tab:funktionalitaeten}
 \end{table}
 
-In Phase~2 legte der Architect Paketstruktur, Bibliotheksentscheidungen und Reihenfolge fest, und je Funktionalität entstand ein Plan. Phase~3 bearbeitete die Funktionalitäten in dieser Reihenfolge. Der Task Decomposer teilte sie in insgesamt 276 Aufgaben auf, von denen der Builder 274 abschloss. Das Ergebnis umfasst rund 6800 Zeilen Go und 316 Testfunktionen. Der Verifier führte nach jeder Funktionalität Build und Tests aus und startete das Programm mit den Beispielen der Spezifikation.
+In Phase~2 legte der Architect Paketstruktur, Bibliotheksentscheidungen und Reihenfolge fest, und je Funktionalität entstand ein Plan. Phase~3 bearbeitete die Funktionalitäten in dieser Reihenfolge. Der Task Decomposer teilte sie in insgesamt 276 Aufgaben auf, von denen der Builder 274 abschloss. Der Verifier führte nach jeder Funktionalität Build und Tests aus und startete das Programm mit den Beispielen der Spezifikation.
+
+Tabelle~\ref{tab:umfang} stellt den Umfang vor und nach der Migration gegenüber. Die Anwendung selbst hat 989 Zeilen JavaScript und wurde vollständig portiert. Der weitaus größere Teil des Codes liegt in den Bibliotheken: 58 npm-Pakete mit zusammen 14\,556 Zeilen. Davon benannte der Architect Dateien aus 34 Paketen zum Nachbau. Auch aus ihnen übertrug der Builder nur, was \texttt{license-checker} benutzt.
+
+Wie viel das ist, lässt sich nur schätzen. Dafür wurde das Original mit allen 550 Referenzfällen aus Abschnitt~\ref{sec:funktionale-validierung} erneut ausgeführt und aufgezeichnet, welche Codezeilen dabei durchlaufen werden.\footnote{Skript \texttt{scripts/measure-source-usage.py} im PoC-Repository.} In den benannten Dateien sind es 4180 von 7899. Zusammen mit der Anwendung ergibt das rund 5000 der 11\,758 vorhandenen Codezeilen, also etwa 42 Prozent. Der Wert ist eine Näherung. Der Builder hat auch Fehlerpfade übertragen, die kein Referenzfall auslöst, und manche Zeile läuft nur beim Laden eines Moduls mit.
+
+\begin{table}[H]
+\centering
+\begin{small}
+\begin{tabular}{|p{6.6cm}|r|r|r|}
+\hline
+\textbf{Bestandteil} & \textbf{Zeilen} & \textbf{davon Code} & \textbf{davon benutzt} \\
+\hline
+Anwendung (JavaScript) & 989 & 803 & 733 \\
+\hline
+Installierte Bibliotheken (JavaScript) & 14\,556 & 10\,955 & 5081 \\
+\hline
+\quad davon zum Nachbau benannt & 10\,594 & 7899 & 4180 \\
+\hline
+Zielsystem: Programm (Go) & 6767 & 6384 & -- \\
+\hline
+Zielsystem: Tests (Go, 316 Testfunktionen) & 7910 & 7572 & -- \\
+\hline
+\end{tabular}
+\end{small}
+\caption{Umfang von Quell- und Zielsystem. Als Code zählen alle Zeilen außer Leer- und reinen Kommentarzeilen, als benutzt die in den 550 Referenzfällen ausgeführten Codezeilen. Bei den Bibliotheken sind Tests, Beispiele, gebündelte Fassungen und JSON-Daten nicht enthalten.}
+\label{tab:umfang}
+\end{table}
+
+Das Go-Programm ist damit knapp siebenmal so lang wie die Anwendung allein. Gemessen an dem Code, der tatsächlich zu übertragen war, fällt der Zuwachs kleiner aus: 6384 Codezeilen in Go stehen rund 5000 in JavaScript gegenüber. Rund die Hälfte des Go-Codes steht in Paketen, die überwiegend Bibliotheken nachbilden, etwa das Lesen der Paketmanifeste und die Auswertung von Lizenzausdrücken.
 
 Zwei Aufgaben blieben blockiert. Beide verlangten den Nachweis eines Verhaltens, das nur bei gleichzeitigen Änderungen am Dateisystem auftritt und sich auf dem Testrechner nicht beobachten ließ. Der Builder vermerkte den Grund in \texttt{TASKS.md} und arbeitete weiter, wie es sein Profil vorsieht.
 
