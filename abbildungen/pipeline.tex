@@ -1,0 +1,48 @@
+% Eigene Abbildung: Ablauf der Migrations-Pipeline, eingebunden in kapitel/kapitel3.tex
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\begin{tikzpicture}[
+  font=\footnotesize, >={Stealth[length=2mm]}, line width=0.5pt,
+  agent/.style={draw, rounded corners=2pt, fill=blue!12, align=center, minimum width=2.4cm, minimum height=0.95cm, inner sep=2pt},
+  artefakt/.style={draw, fill=white, align=center, minimum width=2.5cm, minimum height=0.95cm, inner sep=2pt, font=\scriptsize\ttfamily},
+  gate/.style={draw, diamond, fill=orange!25, align=center, inner sep=0pt, minimum width=1.9cm, minimum height=1.25cm, font=\scriptsize},
+  extern/.style={draw, fill=black!7, align=center, minimum height=0.95cm, inner sep=3pt},
+  band/.style={draw=black!35, fill=black!3, rounded corners=3pt},
+  titel/.style={anchor=west, font=\footnotesize\bfseries},
+  klein/.style={font=\scriptsize, align=center}]
+
+% Hintergrund der Phasen und Orchestrator
+\foreach \y/\u in {0/-0.75, -3.4/-4.15, -6.8/-8.05} \draw[band] (1.2,\u) rectangle (15.4,\y+1.75);
+\draw[fill=blue!12, rounded corners=2pt] (0,-8.05) rectangle (0.8,1.75);
+\node[rotate=90, font=\footnotesize] at (0.4,-3.15) {Orchestrator: startet die Agenten nacheinander};
+
+% Phasen
+\foreach \n/\y/\t/\a/\b/\c/\d in {
+  1/0/Phase 1: Rekonstruktion/Analyzer/{ANALYSIS.md\\USE-CASES.md}/{Spec-Writer\\[-1pt]\scriptsize je Funktionalität}/SPEC.md,
+  2/-3.4/Phase 2: Transformationsplanung/Architect/ARCHITECTURE.md/{Planner\\[-1pt]\scriptsize je Funktionalität}/PLAN.md,
+  3/-6.8/{Phase 3: Neuimplementierung, eine Funktionalität nach der anderen}/{Task\\Decomposer}/TASKS.md/Builder/{Go-Code\\BUILD.md}} {
+  \node[titel] at (1.8,\y+1.4) {\t};
+  \node[agent] (a\n) at (3.1,\y) {\a};
+  \node[artefakt] (b\n) at (6.0,\y) {\b};
+  \node[agent] (c\n) at (8.9,\y) {\c};
+  \node[artefakt] (d\n) at (11.75,\y) {\d};
+  \node[gate] (g\n) at (14.3,\y) {Verifier};
+  \draw[->] (a\n) -- (b\n); \draw[->] (b\n) -- (c\n); \draw[->] (c\n) -- (d\n); \draw[->] (d\n) -- (g\n);
+  \draw[->, dashed] (g\n.north) -- (14.3,\y+0.95) -- (8.9,\y+0.95) -- (c\n.north);
+  \draw[->, dashed] (8.9,\y+0.95) -- (3.1,\y+0.95) -- (a\n.north);
+  \node[klein, fill=black!3, inner sep=1pt] at (11.75,\y+0.95) {nicht bestanden};
+}
+
+% Übergänge
+\node[extern, minimum width=4.6cm] (quelle) at (4.2,2.65) {Quellsystem als Code-Graph};
+\draw[->] (quelle.west) -- (1.5,2.65) -- (1.5,0) -- (a1.west);
+\draw[->] (g1.south) -- (14.3,-1.2) -- node[klein, fill=white, inner sep=1pt] {bestanden} (1.5,-1.2) -- (1.5,-3.4) -- (a2.west);
+\draw[->] (g2.south) -- (14.3,-4.6) -- node[klein, fill=white, inner sep=1pt] {bestanden} (1.5,-4.6) -- (1.5,-6.8) -- (a3.west);
+\draw[->] ([xshift=5mm]c3.south) -- ++(0,-0.35) -- node[klein, below, inner sep=2pt] {testen und nachbessern} ++(-1,0) -- ([xshift=-5mm]c3.south);
+
+% Vergleich außerhalb der Pipeline
+\node[extern, minimum width=2.1cm] (ziel) at (14.3,-9.25) {Zielsystem};
+\node[extern, minimum width=4.6cm] (vergleich) at (8.9,-9.25) {Byteweiser Vergleich\\außerhalb der Pipeline};
+\node[extern, minimum width=3.6cm] (original) at (3.1,-9.25) {Aufgezeichnete\\Ausgaben des Originals};
+\draw[->] (g3.south) -- (ziel.north);
+\draw[->] (ziel) -- (vergleich); \draw[->] (original) -- (vergleich);
+\end{tikzpicture}

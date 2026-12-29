@@ -6,6 +6,15 @@ Dieses Kapitel beschreibt das konzeptionelle Design der orchestrierten Migration
 
 Die Pipeline ist in drei getrennte Schritte gegliedert: Rekonstruktion und Abstraktion des Bestandssystems, Transformationsplanung für den Zielstack und Neuimplementierung im Zielstack. Vergleichbare Planungs- und Rollenmuster beschreiben ChatDev und eine Übersicht zu planenden LLM-Agenten \parencite{qian2024chatdev,huang2024planningagents}. Phasenübergreifend hält \texttt{AGENTS.md} gemeinsame Regeln, Build-Hinweise und projektspezifische Konventionen an einer Stelle fest.
 
+Abbildung~\ref{fig:pipeline} zeigt den Ablauf im Überblick. Jede Phase endet an einer Prüfung durch den Verifier. Besteht sie, beginnt die nächste Phase, sonst geht die Arbeit an die zuständige Rolle derselben Phase zurück. Die Rollen und ihre Artefakte beschreibt Abschnitt~\ref{sec:agenten}.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{\input{abbildungen/pipeline}}
+\caption[Ablauf der Migrations-Pipeline. Eigene Darstellung.]{Ablauf der Migrations-Pipeline mit Rollen (blau), Artefakten (weiß) und Prüfungen (orange). Gestrichelte Pfeile führen zurück an die zuständige Rolle. In Phase~3 durchläuft jede Funktionalität alle Schritte, bevor die nächste beginnt. Nicht dargestellt ist, dass der Builder den Code nachzubauender Bibliotheken liest. Eigene Darstellung.}
+\label{fig:pipeline}
+\end{figure}
+
 \subsubsection{Phase 1: Rekonstruktion und Abstraktion des Bestandssystems}
 
 Die erste Phase entspricht dem Reverse Engineering auf der linken Seite des Horseshoe-Modells. Ziel ist es, die bestehende Codebasis zu erschließen und in ein Rekonstruktionsartefakt zu überführen, auf dem die Migration aufbauen kann. Dazu gehören Symbol- und Abhängigkeitsbeziehungen, Build- und Projektmetadaten, zentrale Datenflüsse sowie die Auswertung begleitender Artefakte wie \texttt{README.md}. Neu gegenüber einer groben Einmalanalyse ist die Zerlegung in einzelne Funktionalitäten, damit nachgelagerte Agenten auf einem gegliederten Analyseinventar arbeiten können.
@@ -116,7 +125,7 @@ Orchestrator-Completion-Skill & Orchestrator & Abschlussprüfung des gesamten Wo
 
 \subsection{Feedback und iterative Validierung}
 
-Die Pipeline hat zwei Ebenen der Rückkopplung, eine innere im Builder und eine äußere an den Phasengates.
+Die Pipeline hat zwei Ebenen der Rückkopplung, eine innere im Builder und eine äußere an den Phasengates (vgl.\ Abbildung~\ref{fig:pipeline}).
 
 Die innere Schleife prüft Code. Der Builder erzeugt den Zielcode, führt statische Analysen und Tests aus und bessert nach, bis sie bestehen. Erst dann hakt er die Aufgabe in \texttt{TASKS.md} ab und hält den Nachweis in \texttt{BUILD.md} fest. Eine solche Schleife aus Bearbeiten und Ausführen beschreiben \textcite{yang2024sweagent} für SWE-agent. Nach demselben Prinzip lassen \textcite{midolo2026promptguidelines} ein LLM einen Prompt automatisch so lange verfeinern, bis der generierte Code die Tests besteht.
 
