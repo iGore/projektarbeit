@@ -283,9 +283,103 @@ Planner & \texttt{gpt-6.1-terra} & 53 & 235 & 2,3 & 26 & 0,48 \\
 
 Rund 98 Prozent des Inputs stammen aus dem Cache. Ein Agent schickt bei jedem Aufruf seinen bisherigen Verlauf erneut mit, und dieser Teil kostet nur ein Zwanzigstel des normalen Preises. Wegen der Menge macht er trotzdem gut 60 Prozent der Gesamtkosten aus. Teuer ist also vor allem das wiederholte Mitschicken des Verlaufs, weniger der erzeugte Text.
 
-Knapp die Hälfte der Kosten entfällt auf den Builder. In einer seiner sieben Sitzungen wuchs der Verlauf so stark an, dass 156 Aufrufe über der Grenze von 272\,000 Input-Token lagen. Ab dort verdoppelt OpenAI den Input-Preis und berechnet den Output mit dem Anderthalbfachen. Allein dieser Aufschlag macht 2,91 US-Dollar aus. Kleinere Arbeitspakete je Sitzung würden ihn vermeiden.
+Knapp die Hälfte der Kosten entfällt auf den Builder. In einer seiner sieben Sitzungen, der für F-004, wuchs der Verlauf so stark an, dass 156 Aufrufe über der Grenze von 272\,000 Input-Token lagen. Ab dort verdoppelt OpenAI den Input-Preis und berechnet den Output mit dem Anderthalbfachen. Allein dieser Aufschlag macht 2,91 US-Dollar aus. Kleinere Arbeitspakete je Sitzung würden ihn vermeiden.
 
-Der Verifier ist die zweitteuerste Rolle. Zum Teil liegt das am Modell: Die drei Rollen mit \texttt{gpt-6.2-sol} kommen auf 19 Prozent der Aufrufe, verursachen aber 33 Prozent der Kosten. Außerdem läuft er nach jeder Funktionalität und wiederholt dabei die Beispiele der vorherigen. Rekonstruktion und Planung, also Analyzer, Spec-Writer, Architect, Planner und Task Decomposer, machen zusammen 6,89 US-Dollar aus. Eine direkte Übersetzung käme ohne diese Schritte aus. Ob sie mit weniger Aufwand zum gleichen Ergebnis käme, wurde nicht untersucht.
+Der Verifier ist die zweitteuerste Rolle. Zum Teil liegt das am Modell: Die drei Rollen mit \texttt{gpt-6.2-sol} kommen auf 19 Prozent der Aufrufe, verursachen aber 33 Prozent der Kosten. Außerdem läuft er nach jeder Funktionalität und wiederholt dabei die Beispiele der vorherigen. Analyzer, Spec-Writer, Architect, Planner und Task Decomposer, also die fünf Rollen vor dem Builder, machen zusammen 6,89 US-Dollar aus. Eine direkte Übersetzung käme ohne diese Schritte aus. Ob sie mit weniger Aufwand zum gleichen Ergebnis käme, wurde nicht untersucht.
+
+Tabelle~\ref{tab:kosten-phasen} verteilt dieselben Kosten auf die drei Phasen. Der Verifier und der Orchestrator arbeiten in jeder Phase mit und sind deshalb mehrfach aufgeführt.
+
+\begin{table}[H]
+\centering
+\begin{footnotesize}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+\textbf{Phase und Rolle} & \textbf{Aufrufe} & \textbf{Input neu} & \textbf{Input Cache} & \textbf{Output} & \textbf{Kosten} \\
+ & & (Tsd.) & (Mio.) & (Tsd.) & (US-Dollar) \\
+\hline
+\textbf{Phase 1: Rekonstruktion (1:07 h)} & \textbf{381} & \textbf{1089} & \textbf{33,0} & \textbf{179} & \textbf{5,52} \\
+\hline
+\quad Analyzer & 97 & 245 & 13,4 & 83 & 2,66 \\
+\hline
+\quad Spec-Writer & 152 & 619 & 10,8 & 76 & 1,54 \\
+\hline
+\quad Verifier & 53 & 179 & 6,1 & 16 & 1,12 \\
+\hline
+\quad Orchestrator & 79 & 45 & 2,7 & 5 & 0,21 \\
+\hline
+\textbf{Phase 2: Transformationsplanung (0:24 h)} & \textbf{143} & \textbf{504} & \textbf{9,1} & \textbf{48} & \textbf{1,82} \\
+\hline
+\quad Architect & 32 & 178 & 3,8 & 16 & 0,90 \\
+\hline
+\quad Planner & 53 & 235 & 2,3 & 26 & 0,48 \\
+\hline
+\quad Verifier & 23 & 83 & 1,3 & 4 & 0,34 \\
+\hline
+\quad Orchestrator & 35 & 8 & 1,7 & 2 & 0,10 \\
+\hline
+\textbf{Phase 3: Neuimplementierung (3:32 h)} & \textbf{1500} & \textbf{2672} & \textbf{195,3} & \textbf{472} & \textbf{19,61} \\
+\hline
+\quad Task Decomposer & 141 & 437 & 9,0 & 87 & 1,32 \\
+\hline
+\quad Builder & 907 & 1378 & 145,0 & 278 & 12,93 \\
+\hline
+\quad Verifier & 184 & 765 & 13,9 & 89 & 3,81 \\
+\hline
+\quad Orchestrator & 268 & 92 & 27,4 & 18 & 1,55 \\
+\hline
+\textbf{Summe (5:03 h)} & \textbf{2024} & \textbf{4265} & \textbf{237,4} & \textbf{699} & \textbf{26,95} \\
+\hline
+\end{tabular}
+\end{footnotesize}
+\caption{Dauer, Token und Kosten je Phase. Eine Phase endet hier mit dem Start der ersten Rolle der nächsten. Abweichungen in den Summen entstehen durch Rundung.}
+\label{tab:kosten-phasen}
+\end{table}
+
+Fast drei Viertel der Kosten fallen in Phase~3 an. Die Rekonstruktion macht 20 Prozent aus, die Planung 7 Prozent. In Tabelle~\ref{tab:kosten-funktionen} sind die Kosten nach Funktionalitäten aufgeschlüsselt, soweit sie sich einer zuordnen lassen.
+
+\begin{table}[H]
+\centering
+\begin{footnotesize}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|l|r|r|r|r|r|r|}
+\hline
+ & \textbf{Phase 1} & \textbf{Phase 2} & \multicolumn{3}{c|}{\textbf{Phase 3}} & \\
+\textbf{Funktionalität} & Spezifikation & Plan & Aufgaben & Umsetzung & Prüfung & \textbf{Summe} \\
+\hline
+F-001 CLI-Aufruf und Argumente & 0,24 & 0,07 & 0,21 & 1,01 & 0,36 & 1,90 \\
+\hline
+F-002 Eigenes Ausgabeformat & 0,17 & 0,05 & 0,11 & 0,33 & 0,41 & 1,07 \\
+\hline
+F-003 Lizenzerkennung & 0,17 & 0,06 & 0,21 & 1,17 & 0,53 & 2,13 \\
+\hline
+F-004 Paketdatensätze & 0,31 & 0,10 & 0,31 & 7,79 & 0,64 & 9,16 \\
+\hline
+F-005 Auswahl der Ergebnisse & 0,27 & 0,09 & 0,20 & 0,99 & 0,58 & 2,13 \\
+\hline
+F-006 Lizenz-Policy & 0,16 & 0,05 & 0,14 & 0,50 & 0,33 & 1,17 \\
+\hline
+F-007 Berichtsausgabe & 0,22 & 0,05 & 0,14 & 1,13 & 0,45 & 2,00 \\
+\hline
+\textbf{Zwischensumme} & \textbf{1,54} & \textbf{0,48} & \textbf{1,32} & \textbf{12,93} & \textbf{3,29} & \textbf{19,55} \\
+\hline
+\multicolumn{6}{|l|}{Analyzer} & 2,66 \\
+\hline
+\multicolumn{6}{|l|}{Architect} & 0,90 \\
+\hline
+\multicolumn{6}{|l|}{Verifier: Phase 1, Phase 2 und Abschlussprüfung} & 1,98 \\
+\hline
+\multicolumn{6}{|l|}{Orchestrator} & 1,86 \\
+\hline
+\multicolumn{6}{|l|}{\textbf{Summe}} & \textbf{26,95} \\
+\hline
+\end{tabular}
+\end{footnotesize}
+\caption{Kosten je Funktionalität in US-Dollar. Darunter stehen die Schritte, die den ganzen Durchlauf betreffen. Abweichungen in den Summen entstehen durch Rundung.}
+\label{tab:kosten-funktionen}
+\end{table}
+
+F-004 kostet mit 9,16 US-Dollar gut ein Drittel des Durchlaufs. Hier baute der Builder das Einlesen der installierten Pakete nach und las dafür Dateien aus 21 npm-Paketen, mehr als bei jeder anderen Funktionalität. Auch der Aufschlag von 2,91 US-Dollar entstand vollständig in dieser Sitzung. Spezifikation und Plan sind dagegen bei allen sieben Funktionalitäten billig, zusammen kosten sie je höchstens 0,42 US-Dollar.
 
 \subsection{Grenzen der Aussagekraft} \label{sec:validitaet}
 
