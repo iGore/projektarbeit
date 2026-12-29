@@ -211,7 +211,7 @@ Eine Lücke bleibt sichtbar. Die beiden blockierten Aufgaben betreffen ein Verha
 
 \subsection{Aufwand des Durchlaufs} \label{sec:aufwand}
 
-Der Durchlauf dauerte gut fünf Stunden und benötigte 2024 Modellaufrufe. Tabelle~\ref{tab:aufwand} verteilt sie auf die Rollen. Die Kosten sind Listenpreise, wie Langfuse sie aus dem Tokenverbrauch berechnet. Abgerechnet wurde über ein Abonnement, der Betrag ist also ein Vergleichswert. Er zeigt, dass ein einzelner Durchlauf auch bei Abrechnung je Aufruf bezahlbar gewesen wäre. Der in Abschnitt~\ref{sec:sdk} genannte Kostengrund gegen ein Agent-SDK gilt damit eher für die Entwicklung, in der die Pipeline vielfach ausgeführt wurde.
+Der Durchlauf dauerte gut fünf Stunden und benötigte 2024 Modellaufrufe. Tabelle~\ref{tab:aufwand} verteilt sie auf die Rollen. Die Kosten sind aus dem Tokenverbrauch und den Listenpreisen von OpenAI berechnet; warum der in Langfuse angezeigte Betrag niedriger ist, erklärt Abschnitt~\ref{sec:langfuse}. Abgerechnet wurde über ein Abonnement, die 26,95 US-Dollar sind also ein Vergleichswert. Sie zeigen, dass ein einzelner Durchlauf auch bei Abrechnung je Aufruf bezahlbar gewesen wäre. Der in Abschnitt~\ref{sec:sdk} genannte Kostengrund gegen ein Agent-SDK gilt damit eher für die Entwicklung, in der die Pipeline vielfach ausgeführt wurde.
 
 \begin{table}[H]
 \centering
@@ -222,33 +222,35 @@ Der Durchlauf dauerte gut fünf Stunden und benötigte 2024 Modellaufrufe. Tabel
 \textbf{Rolle} & \textbf{Modell} & \textbf{Aufrufe} & \textbf{Input neu} & \textbf{Input Cache} & \textbf{Output} & \textbf{Kosten} \\
  & & & (Tsd.) & (Mio.) & (Tsd.) & (US-Dollar) \\
 \hline
-Verifier & \texttt{gpt-6.2-sol} & 260 & 1027 & 21,2 & 109 & 2,98 \\
+Builder & \texttt{gpt-6.1-terra} & 907 & 1378 & 145,0 & 278 & 12,93 \\
 \hline
-Builder & \texttt{gpt-6.1-terra} & 907 & 1378 & 145,0 & 278 & 2,60 \\
+Verifier & \texttt{gpt-6.2-sol} & 260 & 1027 & 21,2 & 109 & 5,27 \\
 \hline
-Analyzer & \texttt{gpt-6.2-sol} & 97 & 245 & 13,4 & 83 & 1,22 \\
+Analyzer & \texttt{gpt-6.2-sol} & 97 & 245 & 13,4 & 83 & 2,66 \\
 \hline
-Spec-Writer & \texttt{gpt-6.1-terra} & 152 & 619 & 10,8 & 76 & 0,98 \\
+Orchestrator & \texttt{gpt-6.1-terra} & 382 & 146 & 31,8 & 25 & 1,86 \\
 \hline
-Task Decomposer & \texttt{gpt-6.1-terra} & 141 & 437 & 9,0 & 87 & 0,83 \\
+Spec-Writer & \texttt{gpt-6.1-terra} & 152 & 619 & 10,8 & 76 & 1,54 \\
 \hline
-Architect & \texttt{gpt-6.2-sol} & 32 & 178 & 3,8 & 16 & 0,51 \\
+Task Decomposer & \texttt{gpt-6.1-terra} & 141 & 437 & 9,0 & 87 & 1,32 \\
 \hline
-Planner & \texttt{gpt-6.1-terra} & 53 & 235 & 2,3 & 26 & 0,36 \\
+Architect & \texttt{gpt-6.2-sol} & 32 & 178 & 3,8 & 16 & 0,90 \\
 \hline
-Orchestrator & \texttt{gpt-6.1-terra} & 382 & 146 & 31,8 & 25 & 0,27 \\
+Planner & \texttt{gpt-6.1-terra} & 53 & 235 & 2,3 & 26 & 0,48 \\
 \hline
-\textbf{Summe} & & \textbf{2024} & \textbf{4265} & \textbf{237,4} & \textbf{699} & \textbf{9,75} \\
+\textbf{Summe} & & \textbf{2024} & \textbf{4265} & \textbf{237,4} & \textbf{699} & \textbf{26,95} \\
 \hline
 \end{tabular}
 \end{footnotesize}
-\caption{Modellaufrufe, Token und Kosten zu Listenpreisen je Rolle, ausgewertet mit Langfuse. Output enthält auch die Reasoning-Token; Abweichungen in den Summen entstehen durch Rundung.}
+\caption{Modellaufrufe, Token und Kosten zu Listenpreisen je Rolle, einschließlich Cache-Input und Aufschlag für Aufrufe über 272\,000 Input-Token. Output enthält auch die Reasoning-Token; Abweichungen in den Summen entstehen durch Rundung.}
 \label{tab:aufwand}
 \end{table}
 
-Rund 98 Prozent des Inputs stammen aus dem Cache. Ein Agent schickt bei jedem Aufruf seinen bisherigen Verlauf erneut mit, und dieser Teil wird deutlich günstiger berechnet. Am stärksten fällt das beim Builder auf, der die meisten Aufrufe hat.
+Rund 98 Prozent des Inputs stammen aus dem Cache. Ein Agent schickt bei jedem Aufruf seinen bisherigen Verlauf erneut mit, und dieser Teil kostet nur ein Zwanzigstel des normalen Preises. Wegen der Menge macht er trotzdem gut 60 Prozent der Gesamtkosten aus. Teuer ist also vor allem das wiederholte Mitschicken des Verlaufs, weniger der erzeugte Text.
 
-Das Prüfen kostete in diesem Durchlauf mehr als das Programmieren. Zum Teil liegt das am Modell. Die drei Rollen mit \texttt{gpt-6.2-sol} kommen auf 19 Prozent der Aufrufe, verursachen aber 48 Prozent der Kosten. Der Verifier läuft außerdem nach jeder Funktionalität und wiederholt dabei die Beispiele der vorherigen. Rekonstruktion und Planung, also Analyzer, Spec-Writer, Architect, Planner und Task Decomposer, machen zusammen 3,90 US-Dollar aus. Das ist der Teil, den eine direkte Übersetzung einsparen würde. Ob sie mit weniger Aufwand zum gleichen Ergebnis käme, wurde nicht untersucht.
+Knapp die Hälfte der Kosten entfällt auf den Builder. In einer seiner sieben Sitzungen wuchs der Verlauf so stark an, dass 156 Aufrufe über der Grenze von 272\,000 Input-Token lagen. Ab dort verdoppelt OpenAI den Input-Preis und berechnet den Output mit dem Anderthalbfachen. Allein dieser Aufschlag macht 2,91 US-Dollar aus. Kleinere Arbeitspakete je Sitzung würden ihn vermeiden.
+
+Der Verifier ist die zweitteuerste Rolle. Zum Teil liegt das am Modell: Die drei Rollen mit \texttt{gpt-6.2-sol} kommen auf 19 Prozent der Aufrufe, verursachen aber 33 Prozent der Kosten. Außerdem läuft er nach jeder Funktionalität und wiederholt dabei die Beispiele der vorherigen. Rekonstruktion und Planung, also Analyzer, Spec-Writer, Architect, Planner und Task Decomposer, machen zusammen 6,89 US-Dollar aus. Eine direkte Übersetzung käme ohne diese Schritte aus. Ob sie mit weniger Aufwand zum gleichen Ergebnis käme, wurde nicht untersucht.
 
 \subsection{Grenzen der Aussagekraft} \label{sec:validitaet}
 

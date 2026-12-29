@@ -8,7 +8,7 @@ Die Projektarbeit verfolgt das Ziel, einen nachvollziehbaren Ansatz für KI-gest
 
 \subsection{Kritische Bewertung des spezifikationsgetriebenen Ansatzes}
 
-Kritisch zu bewerten ist insbesondere der zusätzliche Aufwand, der durch die Erstellung und Prüfung der Spezifikation entsteht. Im ausgewerteten Durchlauf entfielen 3,90 der 9,75 US-Dollar auf Rekonstruktion und Planung und weitere 2,98 US-Dollar auf den Verifier (Tabelle~\ref{tab:aufwand}). Nur gut ein Viertel der Kosten verursachte der Builder. Was eine direkte Übersetzung gekostet hätte, wurde nicht gemessen.
+Kritisch zu bewerten ist insbesondere der zusätzliche Aufwand, der durch die Erstellung und Prüfung der Spezifikation entsteht. Im ausgewerteten Durchlauf entfielen 6,89 der 26,95 US-Dollar auf Rekonstruktion und Planung und weitere 5,27 US-Dollar auf den Verifier (Tabelle~\ref{tab:aufwand}). Zusammen sind das 45 Prozent der Kosten, fast so viel, wie der Builder verursachte. Was eine direkte Übersetzung gekostet hätte, wurde nicht gemessen.
 
 Dem Aufwand steht gegenüber, dass Annahmen als Text vorliegen und sich prüfen lassen. Die \texttt{UNLICENSED}-Regel in Abschnitt~\ref{sec:beispiel} zeigt das im Kleinen: Bedingung, Reihenfolge und Beispiel stehen in der Spezifikation, bevor Code entsteht. Dass solche Angaben die Codegenerierung verbessern, stützen verwandte Arbeiten \parencite{midolo2026promptguidelines}. Der Ansatz hat aber zwei Grenzen. Die Spezifikation reicht nur bis zur Grenze der Anwendung; für fremde Bibliotheken musste der Builder doch in deren Code sehen. Und die Forderung nach byteweiser Übereinstimmung zieht Eigenheiten der Quellsprache in den Zielcode, der dadurch weniger idiomatisch wird.
 
