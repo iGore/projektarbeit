@@ -287,11 +287,11 @@ Der Fehler liegt im Nachbau einer Bibliothek. \texttt{hosted-git-info} vereinhei
 
 Eine zweite Abweichung hängt vom Aufruf ab. Wird das Arbeitsverzeichnis über einen symbolischen Link erreicht, gibt das Original den aufgelösten Pfad aus, das Zielsystem den Pfad mit dem Link.
 
-Für die Laufzeitmessung in Abschnitt~\ref{sec:laufzeit} kamen drei große öffentliche Projekte hinzu: pdf.js, Gutenberg und Apache Superset mit zusammen 6429 Paketen. Auch dort sind die Lizenzangaben gleich, und bei 86 Paketen weicht die Repository-Adresse ab. Zwei weitere Unterschiede zeigten sich erst an diesen Projekten.
+Für die Laufzeitmessung in Abschnitt~\ref{sec:laufzeit} kamen sieben große öffentliche Projekte hinzu, bei denen das Original zusammen 14\,432 Pakete auflistet. Auch dort stimmt jede Lizenzangabe überein, und bei 200 Paketen weicht die Repository-Adresse ab. Zwei weitere Unterschiede zeigten sich erst an diesen Projekten.
 
-Der erste betrifft die Wiederholbarkeit. Zehn Aufrufe des Zielsystems ergaben bei jedem der drei Projekte zehn verschiedene Ausgaben. Das Original lieferte bei pdf.js immer dieselbe, bei Gutenberg zehn und bei Superset acht verschiedene. Betroffen sind Pakete, die in derselben Version mehrfach installiert sind. Angezeigt wird nur eine der Kopien, und welche das ist, hängt davon ab, welche zuerst fertig eingelesen wurde. Die Spezifikation hält dieses Verhalten ausdrücklich fest und verbietet, vorher zu sortieren. Der Builder setzte das mit nebenläufigen Goroutinen um. Deren Reihenfolge schwankt stärker als die der asynchronen Aufrufe in Node.js. Bei Gutenberg und Superset lässt sich byteweise Gleichheit deshalb gar nicht prüfen, weil schon das Original nicht mit sich selbst übereinstimmt. Bei pdf.js liegt die Schwankung allein am Zielsystem.
+Der erste betrifft die Wiederholbarkeit. Zehn Aufrufe des Zielsystems ergaben bei sechs Projekten zehn verschiedene Ausgaben und bei Jitsi Meet acht. Das Original lieferte bei pdf.js und WordPress immer dieselbe, bei den übrigen fünf zwischen zwei und neun verschiedene. Betroffen sind Pakete, die in derselben Version mehrfach installiert sind. Angezeigt wird nur eine der Kopien, und welche das ist, hängt davon ab, welche zuerst fertig eingelesen wurde. Die Spezifikation hält dieses Verhalten ausdrücklich fest und verbietet, vorher zu sortieren. Der Builder setzte das mit nebenläufigen Goroutinen um. Deren Reihenfolge schwankt stärker als die der asynchronen Aufrufe in Node.js. Bei fünf Projekten lässt sich byteweise Gleichheit deshalb gar nicht prüfen, weil schon das Original nicht mit sich selbst übereinstimmt. Bei pdf.js und WordPress liegt die Schwankung allein am Zielsystem.
 
-Der zweite Unterschied betrifft je ein Paket in pdf.js und Superset, das nur das Zielsystem auflistet. Die Repository-Adresse dieser Pakete enthält einen ungültigen Port. Node.js bricht das Einlesen mit einem Fehler ab, und das Original lässt das Paket ohne Hinweis weg. Hier ist die Ausgabe des Zielsystems die vollständigere, gemessen am Original aber falsch.
+Der zweite Unterschied betrifft je ein Paket in pdf.js, im AWS Toolkit und in Superset, das nur das Zielsystem auflistet. Die Repository-Adresse dieser Pakete enthält einen ungültigen Port. Node.js bricht das Einlesen mit einem Fehler ab, und das Original lässt das Paket ohne Hinweis weg. Hier ist die Ausgabe des Zielsystems die vollständigere, gemessen am Original aber falsch.
 
 \subsubsection{Antwort auf die erste Forschungsfrage} \label{sec:antwort}
 
@@ -303,7 +303,7 @@ Eine Lücke bleibt sichtbar. Die beiden blockierten Aufgaben betreffen ein Verha
 
 \subsection{Laufzeit und Speicherbedarf} \label{sec:laufzeit}
 
-Eine kürzere Laufzeit war kein Ziel der Migration. Gemessen wurde sie trotzdem, weil Kapitel~\ref{einleitung} Performance als einen Anlass für den Wechsel der Sprache nennt. Verglichen wurden beide Programme mit \texttt{-{}-json} am Quellsystem und an drei großen öffentlichen Projekten.\footnote{pdf.js v6.5.438, Gutenberg v24.7.0 und das Frontend von Apache Superset 6.0.0. Skript \texttt{scripts/measure-performance.py} im PoC-Repository.} Jedes Programm lief je Projekt 30-mal, abwechselnd mit dem anderen und nach drei Aufwärmläufen.
+Eine kürzere Laufzeit war kein Ziel der Migration. Gemessen wurde sie trotzdem, weil Kapitel~\ref{einleitung} Performance als einen Anlass für den Wechsel der Sprache nennt. Verglichen wurden beide Programme mit \texttt{-{}-json} am Quellsystem und an sieben großen öffentlichen Projekten.\footnote{pdf.js v6.5.438, Jitsi Meet 11653, AWS Toolkit für VS~Code v4.23.0, WordPress 6.9.0, SAP Spartacus (Commit \texttt{2db8cb9}), Gutenberg v24.7.0 und das Frontend von Apache Superset 6.0.0. Skript \texttt{scripts/measure-performance.py} im PoC-Repository.} Jedes Programm lief je Projekt 30-mal, abwechselnd mit dem anderen und nach drei Aufwärmläufen.
 
 \begin{table}[H]
 \centering
@@ -314,15 +314,23 @@ Eine kürzere Laufzeit war kein Ziel der Migration. Gemessen wurde sie trotzdem,
  & & \multicolumn{3}{c|}{\textbf{Laufzeit (ms)}} & \multicolumn{2}{c|}{\textbf{CPU-Zeit (ms)}} & \multicolumn{2}{c|}{\textbf{Speicher (MB)}} \\
 \textbf{Projekt} & \textbf{Pakete} & Original & Go & Faktor & Original & Go & Original & Go \\
 \hline
-Nur Start (\texttt{-{}-version}) & -- & 65 & 4 & 17,1 & 69 & 3 & 56 & 7 \\
+Nur Start (\texttt{-{}-version}) & -- & 62 & 4 & 17,2 & 65 & 2 & 56 & 7 \\
 \hline
-Quellsystem & 59 & 92 & 12 & 7,4 & 113 & 14 & 66 & 14 \\
+Quellsystem & 59 & 88 & 12 & 7,2 & 109 & 14 & 66 & 14 \\
 \hline
-pdf.js & 796 & 304 & 156 & 1,9 & 532 & 342 & 176 & 45 \\
+pdf.js & 796 & 288 & 158 & 1,8 & 511 & 336 & 172 & 44 \\
 \hline
-Gutenberg & 2282 & 769 & 518 & 1,5 & 1427 & 1138 & 289 & 122 \\
+Jitsi Meet & 1666 & 488 & 324 & 1,5 & 913 & 710 & 214 & 73 \\
 \hline
-Superset & 3351 & 1151 & 865 & 1,3 & 2238 & 1886 & 326 & 177 \\
+AWS Toolkit & 2040 & 856 & 685 & 1,3 & 1734 & 1527 & 275 & 138 \\
+\hline
+WordPress & 2108 & 688 & 481 & 1,4 & 1329 & 1025 & 254 & 106 \\
+\hline
+SAP Spartacus & 2189 & 701 & 493 & 1,4 & 1325 & 1044 & 267 & 107 \\
+\hline
+Gutenberg & 2282 & 751 & 513 & 1,5 & 1389 & 1130 & 288 & 120 \\
+\hline
+Superset & 3351 & 1125 & 869 & 1,3 & 2199 & 1865 & 326 & 176 \\
 \hline
 \end{tabular}
 \end{footnotesize}
@@ -330,7 +338,7 @@ Superset & 3351 & 1151 & 865 & 1,3 & 2238 & 1886 & 326 & 177 \\
 \label{tab:laufzeit}
 \end{table}
 
-Das Zielsystem ist in jeder Messung schneller, sein Vorsprung schrumpft aber mit der Projektgröße (Tabelle~\ref{tab:laufzeit}). Bei kleinen Projekten zählt vor allem der Start: Node.js braucht dafür 65 Millisekunden, das Go-Programm 4. Bei Superset bleibt der Faktor 1,3. Eine Profilmessung an Gutenberg erklärt das. Dort verbringt das Go-Programm rund 60 Prozent seiner CPU-Zeit in Systemaufrufen, überwiegend beim Öffnen und Prüfen von Dateien, und daran ändert die Sprache wenig. Der Builder sollte die Bibliotheken Anweisung für Anweisung übertragen und nicht ihre Dateizugriffe verringern. Deutlicher ist der Unterschied beim Speicher. Das Zielsystem kommt je nach Projekt mit 21 bis 54 Prozent des Bedarfs aus.
+Das Zielsystem ist in jeder Messung schneller, bei großen Projekten bleibt aber wenig von seinem Vorsprung (Tabelle~\ref{tab:laufzeit}). Bei kleinen zählt vor allem der Start: Node.js braucht dafür 62 Millisekunden, das Go-Programm 4. In den sieben großen Projekten liegt der Faktor nur noch zwischen 1,3 und 1,8. Eine Profilmessung an Gutenberg erklärt das. Dort verbringt das Go-Programm rund 60 Prozent seiner CPU-Zeit in Systemaufrufen, überwiegend beim Öffnen und Prüfen von Dateien, und daran ändert die Sprache wenig. Der Builder sollte die Bibliotheken Anweisung für Anweisung übertragen und nicht ihre Dateizugriffe verringern. Deutlicher ist der Unterschied beim Speicher. Das Zielsystem kommt je nach Projekt mit 21 bis 54 Prozent des Bedarfs aus.
 
 \subsection{Aufwand des Durchlaufs} \label{sec:aufwand}
 
