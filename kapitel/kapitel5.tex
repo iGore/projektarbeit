@@ -37,7 +37,36 @@ Zielsystem & Go ohne fremde Pakete \\
 \label{tab:versuchsumgebung}
 \end{table}
 
-In Phase~1 erschloss der Analyzer das Quellsystem und zerlegte es in sieben Funktionalitäten: CLI-Aufruf und Argumentverarbeitung (F-001), Laden eines eigenen Ausgabeformats (F-002), Lizenzerkennung (F-003), Auflösen der installierten Pakete (F-004), Sortieren, Normalisieren und Einschränken der Ergebnisse (F-005), Lizenz-Policy (F-006) sowie Ausgabe und Kopieren von Lizenzdateien (F-007). Alle sieben stufte er als \emph{ready} ein. Die Spec-Writer beschrieben sie nacheinander in sieben Spezifikationen mit zusammen 67 funktionalen Anforderungen.
+In Phase~1 erschloss der Analyzer das Quellsystem und zerlegte es in sieben Funktionalitäten. Tabelle~\ref{tab:funktionalitaeten} beschreibt sie. Alle sieben stufte er als \emph{ready} ein. Die Spec-Writer beschrieben sie nacheinander in sieben Spezifikationen mit zusammen 67 funktionalen Anforderungen.
+
+\begin{table}[H]
+\centering
+\begin{footnotesize}
+\begin{tabular}{|p{1.0cm}|p{2.9cm}|p{6.6cm}|p{1.3cm}|p{1.3cm}|}
+\hline
+\textbf{ID} & \textbf{Funktionalität} & \textbf{Was sie leistet} & \textbf{Anford.} & \textbf{Aufg.} \\
+\hline
+F-001 & CLI-Aufruf und Argumente & Liest die Kommandozeile, setzt Standardwerte, gibt Hilfe und Version aus und weist widersprüchliche Policy-Optionen zurück & 11 & 69 \\
+\hline
+F-002 & Eigenes Ausgabeformat & Lädt eine JSON-Datei, die festlegt, welche Felder der Bericht enthält & 6 & 17 \\
+\hline
+F-003 & Lizenzerkennung & Bestimmt die Lizenz eines Pakets aus Manifest, README und Lizenzdateien und liest Copyright-Angaben aus & 10 & 43 \\
+\hline
+F-004 & Paketdatensätze & Löst den Baum der installierten Pakete auf und legt je Paket einen Datensatz mit seinen Metadaten an & 12 & 73 \\
+\hline
+F-005 & Auswahl der Ergebnisse & Sortiert die Datensätze, setzt \texttt{UNLICENSED} und \texttt{UNKNOWN} und wendet die Filter an & 10 & 31 \\
+\hline
+F-006 & Lizenz-Policy & Bricht ab, wenn eine verbotene Lizenz vorkommt oder eine nicht erlaubte & 8 & 14 \\
+\hline
+F-007 & Berichtsausgabe & Schreibt den Bericht in einem von fünf Formaten auf die Konsole oder in eine Datei und kopiert auf Wunsch die Lizenztexte & 10 & 29 \\
+\hline
+\multicolumn{3}{|l|}{\textbf{Summe}} & \textbf{67} & \textbf{276} \\
+\hline
+\end{tabular}
+\end{footnotesize}
+\caption{Die sieben Funktionalitäten des Quellsystems mit der Zahl ihrer funktionalen Anforderungen und Aufgaben}
+\label{tab:funktionalitaeten}
+\end{table}
 
 In Phase~2 legte der Architect Paketstruktur, Bibliotheksentscheidungen und Reihenfolge fest, und je Funktionalität entstand ein Plan. Phase~3 bearbeitete die Funktionalitäten in dieser Reihenfolge. Der Task Decomposer teilte sie in insgesamt 276 Aufgaben auf, von denen der Builder 274 abschloss. Das Ergebnis umfasst rund 6800 Zeilen Go und 316 Testfunktionen. Der Verifier führte nach jeder Funktionalität Build und Tests aus und startete das Programm mit den Beispielen der Spezifikation.
 
