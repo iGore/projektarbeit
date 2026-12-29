@@ -285,6 +285,12 @@ Der Fehler liegt im Nachbau einer Bibliothek. \texttt{hosted-git-info} vereinhei
 
 Eine zweite Abweichung hängt vom Aufruf ab. Wird das Arbeitsverzeichnis über einen symbolischen Link erreicht, gibt das Original den aufgelösten Pfad aus, das Zielsystem den Pfad mit dem Link.
 
+Für die Laufzeitmessung in Abschnitt~\ref{sec:laufzeit} kamen drei große öffentliche Projekte hinzu: pdf.js, Gutenberg und Apache Superset mit zusammen 6429 Paketen. Auch dort sind die Lizenzangaben gleich, und bei 86 Paketen weicht die Repository-Adresse ab. Zwei weitere Unterschiede zeigten sich erst an diesen Projekten.
+
+Der erste betrifft die Wiederholbarkeit. Zehn Aufrufe des Zielsystems ergaben bei jedem der drei Projekte zehn verschiedene Ausgaben. Das Original lieferte bei pdf.js immer dieselbe, bei Gutenberg zehn und bei Superset acht verschiedene. Betroffen sind Pakete, die in derselben Version mehrfach installiert sind. Angezeigt wird nur eine der Kopien, und welche das ist, hängt davon ab, welche zuerst fertig eingelesen wurde. Die Spezifikation hält dieses Verhalten ausdrücklich fest und verbietet, vorher zu sortieren. Der Builder setzte das mit nebenläufigen Goroutinen um. Deren Reihenfolge schwankt stärker als die der asynchronen Aufrufe in Node.js. Bei Gutenberg und Superset lässt sich byteweise Gleichheit deshalb gar nicht prüfen, weil schon das Original nicht mit sich selbst übereinstimmt. Bei pdf.js liegt die Schwankung allein am Zielsystem.
+
+Der zweite Unterschied betrifft je ein Paket in pdf.js und Superset, das nur das Zielsystem auflistet. Die Repository-Adresse dieser Pakete enthält einen ungültigen Port. Node.js bricht das Einlesen mit einem Fehler ab, und das Original lässt das Paket ohne Hinweis weg. Hier ist die Ausgabe des Zielsystems die vollständigere, gemessen am Original aber falsch.
+
 \subsubsection{Antwort auf die erste Forschungsfrage} \label{sec:antwort}
 
 Damit lässt sich die erste Forschungsfrage beantworten, ob die Neuimplementierung ohne Rückgriff auf den Code der Anwendung auskommt. Der Builder hat ihn in diesem Durchlauf nicht gelesen; die Sitzungsdaten enthalten keinen solchen Zugriff. Gelesen hat er den Code der Bibliotheken, die er nachbaute, insgesamt Dateien aus 37 npm-Paketen.\footnote{Abschnitt~\ref{sec:durchfuehrung} nennt 34 zum Nachbau benannte Pakete und zählt dabei nur solche mit JavaScript-Code. Von diesen las der Builder 32. Hinzu kamen drei Pakete, die nur Daten enthalten, und zwei, auf denen nachgebaute Bibliotheken aufbauen.} Die Spezifikation trug also das Verhalten der Anwendung selbst, nicht aber das der Pakete darunter. Ein Vorbehalt bleibt, weil die Sprachmodelle das Original aus ihren Trainingsdaten kennen könnten (vgl.\ Abschnitt~\ref{sec:validitaet}). Für die Referenzfälle ist das Entwurfsziel in dieser eingeschränkten Form erreicht. Für beliebige Projekte gilt das nicht, wie die Stichprobe zeigt.
@@ -292,6 +298,37 @@ Damit lässt sich die erste Forschungsfrage beantworten, ob die Neuimplementieru
 Die Antwort gilt damit nur für eine von zwei Arten von Code. Für den Code der Anwendung genügte die Spezifikation in den Referenzfällen. Für die Bibliotheken ist die Frage offen. Zwar beschreibt die Analyse, was die Anwendung von ihnen benutzt, und enthält die SPDX-Listen vollständig. Der Builder las aber zusätzlich den Bibliothekscode, wie es sein Profil verlangt. Ob die Beschreibung allein gereicht hätte, zeigt der Durchlauf deshalb nicht. Auch das Lesen des Codes garantiert keinen richtigen Nachbau: Die falschen Adressen aus der Stichprobe entstanden, obwohl der Builder die Bibliothek kannte. Ein Teil des Lesens war doppelt: Von 51 Bibliotheksdateien, die der Builder vollständig abrief, hatten frühere Rollen 34 bereits vollständig gelesen.\footnote{Ermittelt aus dem Inhalt der Abfrageergebnisse in den Sitzungsdaten. Sehr kurze Dateien sind nicht mitgezählt.}
 
 Eine Lücke bleibt sichtbar. Die beiden blockierten Aufgaben betreffen ein Verhalten, das die Referenzfälle nicht enthalten. Der Vergleich sagt darüber nichts aus.
+
+\subsection{Laufzeit und Speicherbedarf} \label{sec:laufzeit}
+
+Eine kürzere Laufzeit war kein Ziel der Migration. Gemessen wurde sie trotzdem, weil Kapitel~\ref{einleitung} Performance als einen Anlass für den Wechsel der Sprache nennt. Verglichen wurden beide Programme mit \texttt{-{}-json} am Quellsystem und an drei großen öffentlichen Projekten.\footnote{pdf.js v6.5.438, Gutenberg v24.7.0 und das Frontend von Apache Superset 6.0.0. Skript \texttt{scripts/measure-performance.py} im PoC-Repository.} Jedes Programm lief je Projekt 30-mal, abwechselnd mit dem anderen und nach drei Aufwärmläufen.
+
+\begin{table}[H]
+\centering
+\begin{footnotesize}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|r|r|r|r|r|r|r|r|}
+\hline
+ & & \multicolumn{3}{c|}{\textbf{Laufzeit (ms)}} & \multicolumn{2}{c|}{\textbf{CPU-Zeit (ms)}} & \multicolumn{2}{c|}{\textbf{Speicher (MB)}} \\
+\textbf{Projekt} & \textbf{Pakete} & Original & Go & Faktor & Original & Go & Original & Go \\
+\hline
+Nur Start (\texttt{-{}-version}) & -- & 65 & 4 & 17,1 & 69 & 3 & 56 & 7 \\
+\hline
+Quellsystem & 59 & 92 & 12 & 7,4 & 113 & 14 & 66 & 14 \\
+\hline
+pdf.js & 796 & 304 & 156 & 1,9 & 532 & 342 & 176 & 45 \\
+\hline
+Gutenberg & 2282 & 769 & 518 & 1,5 & 1427 & 1138 & 289 & 122 \\
+\hline
+Superset & 3351 & 1151 & 865 & 1,3 & 2238 & 1886 & 326 & 177 \\
+\hline
+\end{tabular}
+\end{footnotesize}
+\caption{Laufzeit, CPU-Zeit und Spitzenspeicher von Original und Zielsystem, Median aus 30 Läufen. Gemessen auf einem Apple M4 Max mit macOS 27.2.1, Node.js 26.15.1 und Go 1.27.5. Die Dateien lagen bereits im Zwischenspeicher des Betriebssystems.}
+\label{tab:laufzeit}
+\end{table}
+
+Das Zielsystem ist in jeder Messung schneller, sein Vorsprung schrumpft aber mit der Projektgröße (Tabelle~\ref{tab:laufzeit}). Bei kleinen Projekten zählt vor allem der Start: Node.js braucht dafür 65 Millisekunden, das Go-Programm 4. Bei Superset bleibt der Faktor 1,3. Eine Profilmessung an Gutenberg erklärt das. Dort verbringt das Go-Programm rund 60 Prozent seiner CPU-Zeit in Systemaufrufen, überwiegend beim Öffnen und Prüfen von Dateien, und daran ändert die Sprache wenig. Der Builder sollte die Bibliotheken Anweisung für Anweisung übertragen und nicht ihre Dateizugriffe verringern. Deutlicher ist der Unterschied beim Speicher. Das Zielsystem kommt je nach Projekt mit 21 bis 54 Prozent des Bedarfs aus.
 
 \subsection{Aufwand des Durchlaufs} \label{sec:aufwand}
 
