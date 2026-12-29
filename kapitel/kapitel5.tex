@@ -1,6 +1,6 @@
 \section{Evaluation am Fallbeispiel} \label{evaluation}
 
-Dieses Kapitel beschreibt die Durchführung der Pipeline am konkreten Migrationsszenario, die Befunde des I/O-Vergleichs zwischen Quell- und Zielsystem, die daraus abgeleiteten Anpassungen der Skills, eine Nachprüfung mit byteweisem Vergleich sowie die Grenzen der Aussagekraft dieser Befunde.
+Dieses Kapitel beschreibt die Durchführung der Pipeline am konkreten Migrationsszenario, den byteweisen Vergleich des Zielsystems mit dem Original, den Aufwand des Durchlaufs und die Grenzen der Aussagekraft.
 
 \subsection{Auswahl des Szenarios und Quell-Moduls}
 
@@ -8,111 +8,96 @@ Demonstrationsszenario ist die in Kapitel~\ref{implementierung} beschriebene Mig
 
 \subsection{Durchführung des spezifikationsgetriebenen Workflows}
 
-Die Pipeline wurde dreimal vollständig ausgeführt. Zwei Durchläufe dienten der Entwicklung: An ihnen wurden zwei Lücken erkannt und die Skills angepasst (Abschnitt~\ref{sec:iterationen}). Der dritte diente der Nachprüfung mit der weiterentwickelten Pipeline (Abschnitt~\ref{sec:dritter-lauf}). Die folgenden Abschnitte sind nach Befunden gegliedert. Sie unterscheiden die Durchläufe nur dort, wo es für die Einordnung nötig ist. Jedes Mal steuerte der Orchestrator die Übergaben zwischen den sechs Fachagenten (Analyzer, Spec-Writer, Architect, Planner, Task Decomposer, Builder) sowie dem Verifier als unabhängiger Prüfinstanz. Tabelle~\ref{tab:versuchsumgebung} fasst die Versuchsumgebung zusammen.
+Die Pipeline entstand schrittweise und wurde während der Entwicklung vielfach ausgeführt. Ausgewertet wird hier allein der letzte Durchlauf vom 28.~Dezember 2026. Er entspricht dem Stand, den Kapitel~\ref{implementierung} beschreibt. Tabelle~\ref{tab:versuchsumgebung} fasst die Versuchsumgebung zusammen.
 
 \begin{table}[H]
 \centering
 \begin{small}
-\begin{tabular}{|p{3.1cm}|p{3.2cm}|p{3.2cm}|p{4.1cm}|}
+\begin{tabular}{|p{4.6cm}|p{8.6cm}|}
 \hline
- & \textbf{Erster Entwicklungsdurchlauf} & \textbf{Zweiter Entwicklungsdurchlauf} & \textbf{Nachprüfung} \\
+\textbf{Merkmal} & \textbf{Ausgewerteter Durchlauf} \\
 \hline
-Datum & 01.05.2026 & 24.05.2026 & 26./27.10.2026 \\
+Zeitraum & 28.12.2026, 00:21 bis 05:25 Uhr \\
 \hline
-Laufzeitumgebung & OpenCode 1.14.20 & OpenCode 1.15.10 & OpenCode 2.1.4 \\
+Laufzeitumgebung & OpenCode 2.5.1 \\
 \hline
-Sprachmodell (alle Agenten) & \texttt{gpt-5.3-codex} (OpenAI) & \texttt{gpt-5.3-codex} (OpenAI) & \texttt{gpt-6.1-sol-} \texttt{ultrafast} (OpenAI) \\
+Sprachmodelle (OpenAI) & \texttt{gpt-6.2-sol} für Analyzer, Architect und Verifier; \texttt{gpt-6.1-terra} für alle übrigen Rollen \\
 \hline
-Subagent-Aufrufe & 31 & 56 & 95 \\
+Code-Intelligence-MCP & CodeGraphContext \\
 \hline
-Code-Intelligence-MCP & \multicolumn{3}{l|}{CodeGraphContext} \\
+Subagent-Sitzungen & 40 \\
 \hline
-Identifizierte Funktionalitäten & 8 & 8 & 9 \\
+Quellsystem & \texttt{license-checker} 25.0.1, Commit \texttt{de6e9a4} \\
 \hline
-Quellsystem im I/O-Vergleich & \multicolumn{2}{p{6.8cm}|}{\texttt{license-checker} über \texttt{npx -{}-yes}, Version nicht festgelegt} & \texttt{license-checker} \texttt{@25.0.1}, Node.js 26.13.1 \\
+Zielsystem & Go ohne fremde Pakete \\
 \hline
 \end{tabular}
 \end{small}
-\caption{Versuchsumgebung der ausgewerteten Pipelinedurchläufe, rekonstruiert aus den Sitzungsdaten von OpenCode und der Versionshistorie des PoC-Repositorys}
+\caption{Versuchsumgebung des ausgewerteten Pipelinedurchlaufs, rekonstruiert aus den Sitzungsdaten von OpenCode und dem PoC-Repository}
 \label{tab:versuchsumgebung}
 \end{table}
 
-Die folgende Beschreibung bezieht sich auf die beiden Entwicklungsdurchläufe.
+In Phase~1 erschloss der Analyzer das Quellsystem und zerlegte es in sieben Funktionalitäten: CLI-Aufruf und Argumentverarbeitung (F-001), Laden eines eigenen Ausgabeformats (F-002), Lizenzerkennung (F-003), Auflösen der installierten Pakete (F-004), Sortieren, Normalisieren und Einschränken der Ergebnisse (F-005), Lizenz-Policy (F-006) sowie Ausgabe und Kopieren von Lizenzdateien (F-007). Alle sieben stufte er als \emph{ready} ein. Die Spec-Writer beschrieben sie nacheinander in sieben Spezifikationen mit zusammen 67 funktionalen Anforderungen.
 
-In Phase~1 erschloss der Analyzer die Quellbasis und erzeugte \texttt{ANALYSIS.md} und \texttt{USE-CASES.md}. Die ausgeführte Pipeline identifizierte acht Funktionalitäten: F-001 (CLI-Optionsmodell und Normalisierung), F-002 (Abhängigkeitsgraph-Laden und Traversierungssteuerung), F-003 (Abflachen des Graphen zu einem Modulinventar), F-004 (Lizenzerkennungs- und Normalisierungspipeline), F-005 (Filterung, Paketeinschränkung und Policy-Exits), F-006 (Ausgabe-Rendering und Persistenz), F-007 (Custom-Format und JSON-Konfigurationsladung) sowie F-008 (Stack-Utility-Lifecycle). Alle acht wurden vom Analyzer als \emph{ready} klassifiziert. Der Orchestrator löste daraufhin acht parallele Spec-Writer-Läufe aus, einer pro Funktionalität.
+In Phase~2 legte der Architect Paketstruktur, Bibliotheksentscheidungen und Reihenfolge fest, und je Funktionalität entstand ein Plan. Phase~3 bearbeitete die Funktionalitäten in dieser Reihenfolge. Der Task Decomposer teilte sie in insgesamt 276 Aufgaben auf, von denen der Builder 274 abschloss. Das Ergebnis umfasst rund 6800 Zeilen Go und 316 Testfunktionen. Der Verifier führte nach jeder Funktionalität Build und Tests aus und startete das Programm mit den Beispielen der Spezifikation.
 
-In Phase~2 leitete der Architect aus der konsolidierten Spezifikationsbasis eine Go-Zielarchitektur ab: Paketstruktur, Fehlerbehandlungskonventionen, geeignete Standardbibliotheksfunktionen und externe Go-Bibliotheken wurden mit Context7-Unterstützung festgelegt. Der Planner überführte diese Entscheidungen anschließend in einen geordneten Migrationsplan. In Phase~3 zerlegte der Task Decomposer den Plan in umsetzbare Arbeitseinheiten und der Builder erzeugte Go-Zielcode, der in \texttt{BUILD.md} mit Verifikationsnachweis dokumentiert ist. Alle acht Funktionalitäten wurden vollständig durch die Pipeline geführt; anschließend folgte der manuelle Vergleich des beobachtbaren CLI-Verhaltens.
+Zwei Aufgaben blieben blockiert. Beide verlangten den Nachweis eines Verhaltens, das nur bei gleichzeitigen Änderungen am Dateisystem auftritt und sich auf dem Testrechner nicht beobachten ließ. Der Builder vermerkte den Grund in \texttt{TASKS.md} und arbeitete weiter, wie es sein Profil vorsieht.
 
-\subsection{Beispiel: Spezifikation und Zielcode im Vergleich}
+\subsection{Beispiel: Von der Regel zum Zielcode} \label{sec:beispiel}
 
-Die folgenden Listings zeigen den tatsächlichen Output der Pipeline für die Funktionalität \emph{F-004: License detection and normalization pipeline}. Listing~\ref{lst:spec} gibt einen Auszug aus der vom Spec-Writer erzeugten \texttt{SPEC.md}, Listing~\ref{lst:target} den daraus vom Builder generierten Go-Zielcode.
+Kapitel~\ref{einleitung} nennt eine Regel des Quellsystems, die dessen Dokumentation verschweigt: Private Pakete werden unabhängig von jeder Option als \texttt{UNLICENSED} ausgewiesen. An ihr lässt sich verfolgen, wie Verhalten durch die Pipeline wandert. Listing~\ref{lst:spec} zeigt, was der Spec-Writer dazu festhielt, und die Aufgabe, die der Task Decomposer daraus ableitete.
 
-\begin{lstlisting}[style=codestyle, caption={Auszug aus der erzeugten SPEC.md für F-004 (License detection and normalization pipeline)}, label=lst:spec]
-## Requirements
+\begin{lstlisting}[style=codestyle, caption={Auszüge aus SPEC.md und TASKS.md für F-005 (gekürzt)}, label=lst:spec]
+SPEC.md
 
-- FR-001: System MUST resolve license from metadata fields
-          (`license`, `licenses`) before fallback mechanisms.
-- FR-002: System MUST apply fallback precedence:
-          metadata -> README-derived -> license-file-derived.
-- FR-004: System MUST mark heuristically inferred values
-          with trailing `*` to distinguish inferred vs direct.
-- FR-005: System MUST normalize URL/file-style references
-          to `Custom: <value>`.
-- FR-006: File fallback MUST follow deterministic order:
-          LICENSE*, LICENCE*, COPYING, README.
+2. Given {licenses:"MIT*",private:true} and unknown:true,
+   When processed without color,
+   Then the result is {licenses:"UNLICENSED",private:true};
+   private replacement runs first, so the guessed marker
+   no longer matches. With private:false, it is
+   {licenses:"UNKNOWN",private:false}. [SA-01]
 
-## Acceptance Scenario (P1)
+- FR-002: MUST reproduce string versus array indexOf behavior
+  and private/falsy/unknown precedence. [SA-01]
 
-Given a module with a valid SPDX `license` string,
-When the pipeline resolves license data,
-Then that SPDX value is returned without file-based fallback.
+TASKS.md
 
-## Open Decisions
-
-- OD-001: When `license` and `licenses` conflict, confirm
-  exact legacy tie-break order from source code/tests.
-- OD-002: Confirm exact fallback value when no license
-  signal is found across metadata, README, and files.
+- [x] T003 [US1] Implement func NormalizeRecord(...)
+      in target/internal/selection/normalize.go.
+  Depends: T002; F-001 termstyle.State, F-004 records.Set.
+  Acceptance: WP08; FR-001/002; TC-004/010 indirect; ...
 \end{lstlisting}
 
-\begin{lstlisting}[style=codestyle, language=Go, caption={Vom Builder erzeugter Go-Zielcode: license/detect.go}, label=lst:target]
-package license
-
-import "theseus/target/internal/core"
-
-type Detector struct{}
-
-func (Detector) Resolve(
-    input core.ModuleLicenseInput,
-) (core.NormalizedLicenseValue, string) {
-
-    // FR-001/FR-002: metadata first
-    if v := resolveFromMetadata(input); v != "" {
-        return core.NormalizedLicenseValue(v), ""
-    }
-    // FR-002: README fallback
-    if v, _ := normalize(input.ReadmeText); v != "" {
-        return core.NormalizedLicenseValue(v), "README"
-    }
-    // FR-002/FR-006: deterministic file fallback
-    for _, candidate := range orderedCandidates(
-        input.CandidateFiles,
-    ) {
-        if v, _ := normalize(candidate.Content); v != "" {
-            return core.NormalizedLicenseValue(v),
-                   candidate.Name
-        }
-    }
-    // OD-002: sentinel until legacy parity confirmed
-    return core.NormalizedLicenseValue("UNKNOWN"), ""
+\begin{lstlisting}[style=codestyle, language=Go, caption={Vom Builder erzeugter Zielcode: selection/normalize.go (gekürzt)}, label=lst:target]
+func NormalizeRecord(record *jsvalue.Object, unknown bool,
+	style termstyle.State, color bool) error {
+	set := func(s string) {
+		if color {
+			s = style.Wrap("bold", style.Wrap("red", s))
+		}
+		record.Set("licenses", jsvalue.String(s))
+	}
+	priv, _ := record.Get("private")
+	if jsvalue.Truthy(priv) {
+		set("UNLICENSED")
+	}
+	lic, _ := record.Get("licenses")
+	if !jsvalue.Truthy(lic) {
+		set("UNKNOWN")
+		lic, _ = record.Get("licenses")
+	}
+	// ... Behandlung geratener Lizenzen ("*")
+	return nil
 }
 \end{lstlisting}
 
-Die im Ausschnitt sichtbaren Anforderungen FR-001, FR-002 und FR-006 sind über Inline-Kommentare direkt auf Implementierungsschritte im Go-Zielcode abbildbar: Die Fallback-Reihenfolge (Metadata $\to$ README $\to$ Dateien) entspricht den in der Spezifikation festgelegten Teilschritten. Die offene Entscheidung OD-002 ist als Kommentar am Rückgabewert \texttt{UNKNOWN} markiert. Die Unsicherheit aus der Analyse bleibt so bis in den Zielcode sichtbar, bis sie manuell oder durch weitere Analyse aufgelöst wird.
+Die Spezifikation hält zwei Dinge fest, die in einer knappen Beschreibung leicht verloren gehen. Die Regel gilt ohne Bedingung, und sie greift vor den anderen. Das Beispiel ist so gewählt, dass zwei Regeln auf denselben Wert treffen und nur die richtige Reihenfolge das richtige Ergebnis liefert. Der Builder konnte die Funktion daraus schreiben, ohne den Originalcode zu kennen.
+
+Listing~\ref{lst:target} zeigt zugleich den Preis dieser Genauigkeit. Der Code prüft nicht, ob ein Feld wahr ist, sondern ob JavaScript es als wahr behandeln würde. Das Paket \texttt{jsvalue} bildet dafür die Werte der Quellsprache nach. 49 der 99 Go-Dateien ohne Tests verwenden es.
 
 \subsection{Bewertungsrahmen: Qualitätsdimensionen der erzeugten Artefakte} \label{sec:bewertungsrahmen}
 
-Die Evaluation des PoC erstreckt sich auf zwei Artefaktklassen: die generierten Spezifikationen und den erzeugten Go-Zielcode. Für beide werden im Folgenden die Qualitätsdimensionen beschrieben. Systematisch geprüft wurde im PoC nur die Korrektheit über den I/O-Vergleich (Abschnitte~\ref{sec:funktionale-validierung} und~\ref{sec:dritter-lauf}). Die übrigen Dimensionen bilden den Bewertungsrahmen für die in Kapitel~\ref{fazit} skizzierte Weiterentwicklung und wurden nicht quantitativ erhoben.
+Die Evaluation des PoC betrifft zwei Artefaktklassen: die generierten Spezifikationen und den erzeugten Go-Zielcode. Systematisch geprüft wurde nur die Korrektheit über den I/O-Vergleich (Abschnitt~\ref{sec:funktionale-validierung}). Die übrigen Dimensionen bilden den Bewertungsrahmen für die in Kapitel~\ref{fazit} skizzierte Weiterentwicklung und wurden nicht quantitativ erhoben.
 
 \subsubsection{Qualitätsdimensionen der Spezifikationsartefakte}
 
@@ -130,162 +115,116 @@ Für die Aussagekraft der Evaluation ist zudem relevant, wie transparent Prompt-
 
 \subsubsection{Qualitätsdimensionen des Zielcodes} \label{sec:qualitaet-code}
 
-\emph{Korrektheit (I/O-Äquivalenz):} Erzielt der generierte Go-Code für alle definierten I/O-Testfälle dieselben Ausgaben wie die Quellimplementierung? Dieses Kriterium ist formal als I/O-Äquivalenz definiert: Für identische Eingaben müssen Quell- und Zielimplementierung identische Ausgaben produzieren. Eniser et al.\ entwickeln mit Fluorine ein Framework für die Übersetzung nach Rust, dessen sprachübergreifender Differenzfuzzer diese Äquivalenz automatisch prüft; im PoC erfolgte der Abgleich an ausgewählten Testfällen, zunächst manuell und mit der schwächeren Befundklasse \emph{semantisch identisch}, in der Nachprüfung skriptgestützt und byteweise \parencite{eniser2025realworld}.
+\emph{Korrektheit (I/O-Äquivalenz):} Für identische Eingaben müssen Quell- und Zielimplementierung identische Ausgaben produzieren. Eniser et al.\ entwickeln mit Fluorine ein Framework für die Übersetzung nach Rust, dessen sprachübergreifender Differenzfuzzer diese Äquivalenz automatisch prüft \parencite{eniser2025realworld}. Im PoC erfolgte der Abgleich an einer festen Menge aufgezeichneter Fälle.
 
 \emph{Vollständigkeit (Feature Parity):} Sind alle identifizierten Funktionalitäten im Zielcode implementiert? Nicht abgedeckte Funktionalitäten gelten als Parity-Lücken.
 
-\emph{Wartbarkeit:} Ist der generierte Code lesbar, strukturiert und dokumentiert? Als Maßstab dienen messbare Wartbarkeitskriterien wie Methodenlänge, zyklomatische Komplexität und Kommentartiefe \parencite{nunes2025maintainability}. Code, der zwar korrekt, aber kaum wartbar ist, gilt als Qualitätsmangel.
+\emph{Wartbarkeit:} Ist der generierte Code lesbar, strukturiert und dokumentiert? Als Maßstab eignen sich Regeln der statischen Analyse. \textcite{nunes2025maintainability} verwenden dafür SonarQube-Regeln, etwa zu kognitiver Komplexität, auskommentiertem Code und mehrfach vorkommenden Zeichenketten. Code, der zwar korrekt, aber kaum wartbar ist, gilt als Qualitätsmangel.
 
-\emph{Idiomatizität:} Folgt der Code den Konventionen des Zielstacks? Für Go bedeutet das: explizite Fehlerbehandlung, stdlib-first, kurze Receiver-Namen, Interfaces an der Consumer-Seite. Der Go-Craftsman-Skill operationalisiert diese Kriterien als implementierungsbegleitende Checkliste. Dass LLMs auch bei korrekt übersetztem Code in 1--15 Prozent der Fälle nicht-idiomatischen Stil produzieren, belegen Eniser et al.\ mit einer Clippy-Analyse generierter Rust-Übersetzungen \parencite{eniser2025realworld}; ein analoges Muster ist für Go-Generierungen plausibel, wurde im PoC über \texttt{go vet} hinaus aber nicht systematisch untersucht.
+\emph{Idiomatizität:} Folgt der Code den Konventionen des Zielstacks? Für Go bedeutet das unter anderem explizite Fehlerbehandlung, einen Vorrang der Standardbibliothek und Interfaces an der Consumer-Seite. Das Beispiel in Abschnitt~\ref{sec:beispiel} zeigt einen Zielkonflikt: Wer das Original byteweise nachbilden will, übernimmt auch Eigenheiten der Quellsprache, die ein Go-Entwickler so nicht schreiben würde. Der PoC entscheidet diesen Konflikt zugunsten der Übereinstimmung. Auch bei Eniser et al.\ fallen korrekte Übersetzungen in 1 bis 15 Prozent der Fälle durch nicht-idiomatischen Stil auf \parencite{eniser2025realworld}. Für den vorliegenden Zielcode wurde das über \texttt{go vet} hinaus nicht untersucht.
 
-\emph{Rückverfolgbarkeit zur Spec:} Lässt sich jeder implementierte Codeabschnitt auf ein Akzeptanzszenario in \texttt{SPEC.md} zurückführen? Die Inline-Kommentare im generierten Code (z.\,B. \texttt{// FR-001/FR-002}) ermöglichen diese Prüfung direkt im Code-Review.
+\emph{Rückverfolgbarkeit zur Spec:} Lässt sich jeder implementierte Codeabschnitt auf eine Anforderung zurückführen? Im PoC führt dieser Weg nur über \texttt{TASKS.md}. Jede Aufgabe nennt dort ihre Zieldatei und die Anforderungen, die sie erfüllt. Der Go-Code selbst enthält keine Verweise. Wer von einer Codezeile ausgeht, muss also den Umweg über die Aufgabenliste nehmen.
 
 \subsection{Funktionale Validierung und Feature Parity} \label{sec:funktionale-validierung}
 
-Die funktionale Validierung folgt einem Black-Box-Ansatz im Sinne des klassischen \emph{Differential Testing}, bei dem zwei Implementierungen desselben Programms mit identischen Eingaben ausgeführt und ihre Ausgaben verglichen werden, ohne dass Annahmen über die interne Struktur erforderlich sind \parencite{mckeeman1998differentialtesting}. Für die LLM-gestützte Code-Übersetzung verwenden \textcite{eniser2025realworld} dieses Vorgehen unter dem Begriff der I/O-Äquivalenz. In der vorliegenden Arbeit werden Quell- und Zielimplementierung als geschlossene CLI-Werkzeuge betrachtet und an identischen Eingaben gegeneinander ausgeführt; die Beurteilung der Feature Parity ergibt sich aus dem Vergleich der beobachtbaren Ausgaben. Als Quellsystem dient \texttt{davglass/license-checker}, das Dependency-Lizenzen auflistet, maschinenlesbare Compliance-Artefakte erzeugt und Lizenz-Policies in CI-Umgebungen durchsetzt; diese Einsatzzwecke verteilen sich auf die acht vom Analyzer identifizierten Funktionalitäten. Statische Analysen und Tests des Zielsystems (\texttt{go build}, \texttt{go vet}, \texttt{go test}) dienen lediglich als Vorab-Filter, der prüft, ob das Binary des Zielsystems baut und die vom Builder abgeleiteten Akzeptanztests besteht; die Aussage über die Verhaltensgleichheit gegenüber dem Quellsystem entsteht erst durch den nachgelagerten I/O-Vergleich.
+\subsubsection{Vorgehen}
 
-\subsubsection{Verifikationsverfahren pro Funktionalität}
+Die funktionale Validierung folgt einem Black-Box-Ansatz im Sinne des \emph{Differential Testing}: Zwei Implementierungen erhalten identische Eingaben, und ihre Ausgaben werden verglichen, ohne dass Annahmen über die interne Struktur erforderlich sind \parencite{mckeeman1998differentialtesting}. Das Original läuft dafür nicht bei jedem Vergleich mit. Seine Ausgaben wurden einmal aufgezeichnet und dienen seitdem als feste Referenz. Dieses Vorgehen entspricht den Charakterisierungstests, die in der Praxis auch Golden-Master-Tests heißen\footnote{\begingroup\def\UrlBreaks{\do\/\do-}Vgl.\ \url{https://blog.thecodewhisperer.com/permalink/surviving-legacy-code-with-golden-master-and-sampling}.\endgroup}: Das tatsächliche Verhalten des Altsystems wird festgehalten, ohne dass seine Korrektheit beurteilt wird \parencite{feathers2004legacy}.
 
-Damit Abweichungen sich nicht in einem Gesamtoutput verschleiern, wird der Vergleich getrennt nach den acht identifizierten Funktionalitäten geführt. Referenz ist ausschließlich die beobachtete Ausgabe des Quellsystems. Die Golden-Files, die der Builder in Phase~3 für seine Integrationstests erzeugt hat (etwa \texttt{render\_export} oder \texttt{license\_resolution\_compat}), sind aus der Spezifikation abgeleitet und damit kein unabhängiger Maßstab; sie werden höchstens als Sammlung von Eingabeszenarien wiederverwendet. Das ursprünglich geplante Verfahren pro Funktionalität und sein Umsetzungsstand stehen in Anhang~\ref{anhang:plan}. Im manuellen Vergleich wurde davon die in Tabelle~\ref{tab:io-befunde} dokumentierte Teilmenge durchgeführt.
+Der Vergleich findet außerhalb der Pipeline statt. Kein Agent führt das Original aus, und die Anweisungen der Agenten erwähnen die Referenzausgaben nicht. Bestandene Tests und Phasengates belegen deshalb nur, dass das Zielsystem seiner Spezifikation entspricht. Ob es sich wie das Original verhält, zeigt erst dieser Schritt.
 
-\subsubsection{Befunddokumentation und Fehlerzuordnung}
+\subsubsection{Referenzausgaben}
 
-Pro Vergleichsfall wird einer von vier Befunden festgehalten:
-\begin{itemize}
-  \item \emph{identisch}: Stdout, Stderr und Exit-Code stimmen byteweise überein;
-  \item \emph{semantisch identisch}: Exit-Code, Modulmenge und Lizenzwerte stimmen überein, Unterschiede bestehen nur in Feldreihenfolge, Leerraum oder Zeilenumbrüchen;
-  \item \emph{erwartete Abweichung}: Unterschiede, die auf den Werkzeugrahmen und nicht auf die Fachlogik zurückgehen, etwa Versionsangabe oder Layout des Hilfetexts;
-  \item \emph{abweichend}: jede weitere Abweichung, mit konkreter Beschreibung.
-\end{itemize}
-Die Klasse \emph{semantisch identisch} ist schwächer als die in Abschnitt~\ref{sec:qualitaet-code} definierte I/O-Äquivalenz; Abschnitt~\ref{sec:validitaet} diskutiert die Folgen. Tritt eine Abweichung auf, wird sie auf die ursprüngliche Pipelinephase zurückgeführt. Liegt der Befund daran, dass die zugrunde liegende \texttt{SPEC.md} eine relevante Anforderung nicht eindeutig festgelegt hat, gilt der Befund als \emph{Spec-Lücke}; war die Anforderung dort eindeutig formuliert, der Zielcode weicht aber dennoch ab, gilt er als \emph{Builder-Fehler}. Diese Zuordnung zeigt, an welcher Stelle der Pipeline (Spezifikations- oder Implementierungsphase) eine Korrektur ansetzen muss.
-
-Der Vergleich wurde zunächst manuell geführt, weil die acht Funktionalitäten überschaubar sind und es auf die Phasenzuordnung ankam, weniger auf die Größe der Vergleichsmenge. Für die Nachprüfung wurde er als Skript wiederholbar gemacht (Anhang~\ref{anhang:skript}). Eine vollständig automatisierte Variante über einen Cross-Language-Differenzfuzzer, wie ihn das Übersetzungs-Framework Fluorine enthält~\parencite{eniser2025realworld}, ist für die Bachelorarbeit vorgesehen.
-
-\subsubsection{Durchführung und Befunde des manuellen Vergleichs} \label{sec:io-befunde}
-
-Der Vergleich wurde nach einem festen Schema pro Funktionalität durchgeführt. Für jeden Vergleichsfall wurde ein minimales Node.js-Eingabeprojekt mit den für die jeweilige Funktionalität relevanten Eigenschaften vorbereitet (\texttt{package.json} mit definierten Abhängigkeiten und Lizenzfeldern, einmaliges \texttt{npm install}). Anschließend wurde das Quellsystem über \texttt{npx -{}-yes license-checker} mit den vereinbarten Argumenten im Eingabeverzeichnis ausgeführt; \texttt{stdout}, \texttt{stderr} und Exit-Code wurden festgehalten. Das aus \texttt{target/cmd/licensechecker} kompilierte Go-Binary wurde mit denselben Argumenten im selben Verzeichnis ausgeführt und analog protokolliert. Die Ausgaben wurden gegeneinandergestellt und einer der vier Befundklassen zugeordnet; Abweichungen wurden als \emph{Spec-Lücke} oder \emph{Builder-Fehler} klassifiziert.
-
-Für den Durchstich wurden zehn Vergleichsfälle vorbereitet. Sie decken sieben der acht Funktionalitäten ab; F-008 ist ein interner Hilfsdatentyp ohne CLI-Oberfläche. Die dargestellten Befunde beziehen sich auf den Stand nach der ersten Anpassung der Skills (Abschnitt~\ref{sec:builder-gap}). Davor erzeugte die Pipeline kein lauffähiges Binary. Diese Implementierung wurde mit einem manuell ergänzten Entry-Point nur stichprobenartig geprüft; die Befunde sind nicht tabellarisch erfasst. Tabelle~\ref{tab:io-befunde} fasst die Befunde des durchgeführten Vergleichs zusammen.
+Die Referenz besteht aus 550 Aufrufen von \texttt{license-checker} 25.0.1 unter Node.js 26.13.1, aufgezeichnet im November 2026. Tabelle~\ref{tab:referenzfaelle} gliedert sie nach Gruppen. In 27 Fällen beendet sich das Original mit Exit-Code~1, in allen übrigen mit~0. Als Eingaben dienen kleine, eigens angelegte Projektverzeichnisse, darunter eines mit verzweigtem Abhängigkeitsgraphen, eines mit privatem Wurzelpaket sowie leere und fehlerhafte Verzeichnisse.
 
 \begin{table}[H]
 \centering
 \begin{small}
-\begin{tabular}{|p{1.3cm}|p{3.5cm}|p{2.6cm}|p{5.5cm}|}
+\begin{tabular}{|p{9.6cm}|p{1.6cm}|p{2.2cm}|}
 \hline
-\textbf{F-ID} & \textbf{Vergleichsfall} & \textbf{Befund} & \textbf{Anmerkung} \\
+\textbf{Gruppe} & \textbf{Fälle} & \textbf{Identisch} \\
 \hline
-F-001 & Versionsausgabe (\texttt{-{}-version}) & Erwartete Abweichung & Erwartet; Versionsangaben unterscheiden sich naturgemäß. \\
+Auswahl: sechs Optionen, vollständig kombiniert mit den fünf Ausgabeformaten & 320 & 320 \\
 \hline
-F-001 & Hilfetext (\texttt{-{}-help}) & Erwartete Abweichung & Erwartet; das Hilfetext-Layout der \texttt{cobra}-basierten Go-Implementierung weicht vom \texttt{commander.js}-Layout des Quellsystems ab. \\
+Optionen mit Wert, etwa Filter und Policy & 90 & 90 \\
 \hline
-F-002 & Flaches Projekt (\texttt{-{}-json}) & Semantisch identisch & Beide Systeme listen Root-Paket und direkte Abhängigkeit mit übereinstimmenden Lizenzangaben. \\
+Darstellung: relative Pfade, eigenes Format und Farbe & 40 & 40 \\
 \hline
-F-003 & Transitive Deduplizierung (\texttt{-{}-json}) & Semantisch identisch & Modulmenge und Lizenzangaben stimmen über die gesamte Abhängigkeitskette überein. \\
+Besondere und fehlerhafte Eingaben & 40 & 40 \\
 \hline
-F-004 & Minimales Projekt mit \texttt{-{}-json} & Semantisch identisch & JSON-Top-Level-Schema und Schlüsselbenennung übereinstimmend; Precedence, \texttt{*}-Marker und \texttt{Custom:}-Normalisierung wurden in diesem Fall nicht geprüft. \\
+Ausgabedateien und kopierte Lizenztexte & 20 & 20 \\
 \hline
-F-005 & \texttt{-{}-failOn GPL} ohne GPL-Dep & Semantisch identisch & Beide Systeme listen die Abhängigkeitskette ohne Policy-Verletzung mit Exit-Code $0$. \\
+Hilfe, Version und Eigenheiten der Argumentverarbeitung & 18 & 18 \\
 \hline
-F-005 & \texttt{-{}-onlyAllow MIT} & Abweichend (Spec-Lücke) & Quellsystem bricht ab, weil es \texttt{"private": true} unbedingt als \texttt{UNLICENSED} interpretiert; das Zielsystem liest das \texttt{license}-Feld wörtlich. Die zugrundeliegende Regel des Quellsystems ist in der \texttt{SPEC.md} nicht als unbedingter Override abgebildet (siehe Abschnitt~\ref{sec:datafluss-gap}). \\
+Vorrang konkurrierender Optionen & 15 & 15 \\
 \hline
-F-006 & CSV-Ausgabe & Semantisch identisch & Spalten-Header und Datenzeilen übereinstimmend. \\
+Arbeitsverzeichnis und Umgebungsvariablen & 7 & 7 \\
 \hline
-F-006 & Markdown-Ausgabe & Semantisch identisch & Layout und Modulauflistung übereinstimmend. \\
-\hline
-F-007 & Custom-Format (\texttt{-{}-customPath}) & Semantisch identisch & \texttt{custom-format.json} wird vom Zielsystem geladen und in die Render-Pipeline propagiert. \\
-\hline
-F-008 & -- & n.\,a. & Interner Hilfsdatentyp ohne CLI-Oberfläche; indirekt über F-002 und F-003 abgedeckt. \\
+\textbf{Summe} & \textbf{550} & \textbf{550} \\
 \hline
 \end{tabular}
 \end{small}
-\caption{Befunde des manuellen I/O-Vergleichs zwischen \texttt{davglass/license-checker} und der Go-Zielimplementierung nach der ersten Anpassung der Skills}
-\label{tab:io-befunde}
+\caption{Aufgezeichnete Referenzfälle und Ergebnis des byteweisen Vergleichs mit dem Zielsystem}
+\label{tab:referenzfaelle}
 \end{table}
 
-Die Befunde lassen drei Aussagen zu, deren Reichweite Abschnitt~\ref{sec:validitaet} einordnet. Erstens verhält sich die CLI-Oberfläche des Zielsystems erwartungsgemäß: \texttt{-{}-version} und \texttt{-{}-help} liefern jeweils eine Ausgabe und einen sinnvollen Exit-Code; die Divergenzen gegenüber dem Quellsystem sind auf der Ebene des Werkzeugrahmens (\texttt{cobra} statt \texttt{commander.js}) zu erklären und nicht funktional. Zweitens sind sieben der acht inhaltlichen Vergleichsfälle semantisch identisch, verteilt über die Funktionalitäten F-002 bis F-007. Der verbleibende Befund auf F-005 \texttt{-{}-onlyAllow MIT} ist weder ein Verkabelungs- noch ein Renderdefekt, sondern eine Lücke der Spezifikation; Abschnitt~\ref{sec:datafluss-gap} arbeitet ihn auf. Drittens haben die Integrationstests im Builder-Output keinen der Defekte erfasst: Alle Tests waren grün, ebenso \texttt{go build ./...} und \texttt{go vet ./...}. Die Defekte zeigten sich erst, als das End-to-End-Verhalten gegen das Quellsystem geprüft wurde. Für dieses Fallbeispiel stützt das die Annahme, die dem Differential Testing zugrunde liegt (Abschnitt~\ref{sec:funktionale-validierung}): Die funktionale Korrektheit eines aus Spezifikationen generierten Systems lässt sich erst an beobachtbaren Ausgaben verlässlich beurteilen und nicht aus dem Bestehen lokaler Test- und Build-Schritte ableiten.
+Ein Fall gilt als identisch, wenn \texttt{stdout}, \texttt{stderr}, Exit-Code und alle erzeugten Dateien byteweise übereinstimmen. Verändert wurden die Aufzeichnungen nur in einem Punkt: In 100 Fällen wurden die Stacktraces der Node.js-Laufzeit aus der Fehlerausgabe entfernt, weil ein Go-Programm sie nicht erzeugen kann. Die Fehlermeldungen selbst blieben erhalten. Das Vergleichsskript steht in Anhang~\ref{anhang:skript}.
 
-\subsection{Erkannte Lücken, Anpassung der Skills und Nachprüfung} \label{sec:iterationen}
+\subsubsection{Ergebnis} \label{sec:endstand}
 
-Aus den Befunden wurden zwei Anpassungen der Pipeline-Skills abgeleitet. Eine Nachprüfung zeigte anschließend, ob die Defekte mit der weiterentwickelten Pipeline noch auftreten.
+Das Zielsystem stimmt in allen 550 Fällen mit dem Original überein. Dazu gehören auch die Fälle, in denen das Original scheitert: Das Zielsystem gibt dieselbe Meldung aus und beendet sich mit demselben Exit-Code.
 
-\subsubsection{Verkabelungslücke des Builder-Outputs} \label{sec:builder-gap}
+Damit lässt sich die in Kapitel~\ref{konzeption} gestellte Frage beantworten, ob die Neuimplementierung ohne Rückgriff auf den Code der Anwendung auskommt. Der Builder hat ihn in diesem Durchlauf nicht gelesen; die Sitzungsdaten enthalten keinen solchen Zugriff. Gelesen hat er den Code der Bibliotheken, die er nachbaute. Die Spezifikation trug also das Verhalten der Anwendung selbst, nicht aber das der Pakete darunter. Für dieses Fallbeispiel ist das Entwurfsziel in dieser eingeschränkten Form erreicht.
 
-Bei der ersten Ausführung der Pipeline trat ein Befund auf, der den in Abschnitt~\ref{sec:agenten} eingeführten Verifier-Mechanismus betrifft: Der Builder-Agent hatte für die acht Funktionalitäten Library-Code unter \texttt{target/internal/} sowie Integrationstests unter \texttt{target/test/integration/} erzeugt, jedoch keinen lauffähigen Entry-Point in Form eines \texttt{main.go} unter \texttt{target/cmd/}. Damit fehlte die End-to-End-Verkabelung der Stufen \emph{Loader}~$\rightarrow$~\emph{Flatten}~$\rightarrow$~\emph{License-Resolution}~$\rightarrow$~\emph{Filter}~$\rightarrow$~\emph{Render}, ohne die ein I/O-Vergleich gegen das Quellsystem nicht möglich gewesen wäre. Ein zur Überbrückung manuell ergänztes \texttt{main.go} bestätigte den Befund in einer Stichprobe: Die geprüften Aufrufe, die einen vollständigen Pipeline-Durchstich erfordern, erkannten ausschließlich das Root-Modul; zusätzlich produzierten die Render-Stufen für \texttt{-{}-json}, \texttt{-{}-csv} und Markdown jeweils ein vom Quellsystem abweichendes Schema, und \texttt{-{}-customPath} wurde vollständig ignoriert.
+Eine Lücke bleibt sichtbar. Die beiden blockierten Aufgaben betreffen ein Verhalten, das die Referenzfälle nicht enthalten. Der Vergleich sagt darüber nichts aus.
 
-Der Verifier erkannte diesen Mangel in der ursprünglichen Konfiguration nicht. Er prüft nur, ob die erwarteten Artefakte vorliegen, und ein \texttt{main.go} stand für CLI-orientierte Zielsysteme nicht auf seiner Checkliste. Auch die Build-Prüfungen des Builders schlugen nicht an: \texttt{go build ./...} und \texttt{go vet ./...} laufen ohne Entry-Point fehlerfrei durch, weil die Werkzeuge nur die vorhandenen Pakete kompilieren. Die Phase galt damit als bestanden, obwohl ein für die Akzeptanzszenarien notwendiges Artefakt fehlte. Hier versagte der getrennte Verifier, weil seine Checkliste unvollständig war. Rollentrennung allein genügt demnach nicht: Die Prüfkriterien müssen auch das beobachtbare End-to-End-Verhalten umfassen und nicht nur die Existenz von Artefakten.
+\subsection{Aufwand des Durchlaufs} \label{sec:aufwand}
 
-Daraufhin wurden die Pipeline-Skills entlang der Flussrichtung der Pipeline erweitert; die Agentenprofile blieben frei von Spezialfällen. Im \texttt{cli-analyzer}-Skill wurde verankert, dass \texttt{ANALYSIS.md} für jedes Output-Format des Quellsystems eine reale, durch tatsächliche Ausführung gewonnene Beispielausgabe (\emph{Golden Output Snippet}) sowie eine explizite \texttt{End-to-End-Pipeline}-Sektion enthalten muss; das End-to-End-Verhalten gilt dabei als Architekturanforderung und nicht als eigene Funktionalität. Der \texttt{go-architect}-Skill verlangt seitdem einen verbindlichen \texttt{Composition-Root}-Abschnitt in \texttt{ARCHITECTURE.md}, der Entry-Point-Pfad, Stage-Sequenz, konkrete Stage-Konstruktoren, eine Flag-zu-Stage-Propagationstabelle sowie eine Akzeptanzreferenz auf die Golden Output Snippets der \texttt{ANALYSIS.md} festschreibt. Damit hat der Builder bereits aus den Architektur-Artefakten eine eindeutige Bauanleitung für \texttt{cmd/<tool>/main.go}. Im \texttt{orchestrator-completion}-Skill wurde die Phasen-Checkliste um diese beiden Punkte ergänzt. Phase~2 verlangt seitdem den Composition Root. Phase~3 verlangt ein Binary, das baut, auf \texttt{-{}-help} und \texttt{-{}-version} reagiert und dessen End-to-End-Ausgabe den Golden Output Snippets semantisch entspricht. Diese Prüfungen führt der Builder aus und hält das Ergebnis in \texttt{BUILD.md} fest. Der Verifier prüft weiterhin nur, ob die erwarteten Artefakte vorliegen; sein Profil bleibt generisch und verweist auf den Skill als verbindliche Quelle der Checkliste. Ergänzend wurde im Builder-Profil festgeschrieben, dass für CLI-orientierte Zielsysteme ein \texttt{cmd/<tool>/main.go} als Pflichtartefakt zur \texttt{BUILD.md} gehört. Alle Anpassungen wurden in den jeweiligen Skill- und Profildateien unter \texttt{.agents/skills/} und \texttt{.opencode/agents/} festgeschrieben.
-
-Mit den erweiterten Skills traten diese Defekte nicht mehr auf. Der Builder erzeugte ohne externe Ergänzung ein lauffähiges Binary unter \texttt{target/cmd/licensechecker/main.go}, das die im Composition Root spezifizierte Stage-Sequenz instanziiert und die in der Flag-zu-Stage-Propagationstabelle festgehaltenen Konfigurationen propagiert. Die danach erhobenen I/O-Vergleichsergebnisse (Tabelle~\ref{tab:io-befunde}) zeigen die zuvor in der Stichprobe beobachteten Verkabelungs- und Schemadefekte in keinem der geprüften Fälle mehr. Das spricht dafür, dass die Skill-Erweiterung die Defektklasse und nicht nur einen Einzelfall adressiert. Ein strenger Nachweis ist es nicht: Der Vorher-Zustand wurde nur stichprobenartig erfasst, und zwischen den Durchläufen wechselte neben den Skills auch die OpenCode-Version.
-
-\subsubsection{Datenflusslücke der Quellrekonstruktion} \label{sec:datafluss-gap}
-
-Der nach dieser Anpassung verbleibende Befund auf F-005 \texttt{-{}-onlyAllow MIT} weist auf eine zweite Defektklasse hin. Das Quellsystem bricht mit Exit-Code $1$ und der Meldung \texttt{"... is licensed under \"UNLICENSED\" which is not permitted by the -{}-onlyAllow flag"} ab; das Zielsystem hingegen verarbeitet die Eingabe ohne Policy-Verletzung weiter, weil es das deklarierte Lizenzfeld (\texttt{"license": "MIT"}) wörtlich übernimmt. Die Ursache liegt im Quellsystem in einer einzigen unbedingt wirkenden Werttransformation: In \texttt{lib/index.js} wird der Wert von \texttt{licenses} bei Paketen mit \texttt{"private": true} unabhängig vom CLI-Flag und unabhängig vom deklarierten Lizenzwert auf \texttt{UNLICENSED} gesetzt. Der dazugehörige Test (\texttt{tests/test.js}, \emph{should recognise private modules}) prüft genau dieses Verhalten an einer Fixture mit \texttt{"private": true} ohne \texttt{license}-Feld.
-
-In der durch den Pipelinedurchlauf erzeugten Spezifikation taucht der Marker \texttt{private} mehrfach auf, jedoch ausschließlich im Kontext des Flags \texttt{-{}-excludePrivatePackages}: \texttt{ANALYSIS.md} führt ihn als Filter-Konzept; die \texttt{SPEC.md} der Filter-Funktionalität (F-005) formuliert die zugehörige FR als \emph{System MUST remove private packages when excludePrivatePackages is enabled}. Die unbedingte Werttransformation des Felds \texttt{licenses}, die ohne jedes Flag wirkt, ist in keiner \texttt{SPEC.md} erfasst. Die Ursache ist eine Blindstelle der bisher verwendeten Rekonstruktionsachse. Der \texttt{cli-analyzer}-Skill schreibt in seiner ersten Fassung eine Rekonstruktion \emph{entlang der CLI-Oberfläche} vor (Flag~$\rightarrow$~Verhalten~$\rightarrow$~Test). Eine flagunabhängige Werttransformation auf einem Eingabefeld liegt nicht auf dieser Achse und bleibt damit unsichtbar. Der Test, der das Verhalten prüft, wird implizit derjenigen Funktionalität zugeschlagen, in deren Flagname das Feld vorkommt.
-
-Diese zweite Defektklasse lässt sich adressieren, indem die Rekonstruktion um eine \emph{datenflussorientierte} Achse ergänzt wird. Im \texttt{cli-analyzer}-Skill wurde dafür eine zusätzliche Pflichtsektion \texttt{\#\# Input-Field Inventory} verankert. Sie betrifft jedes Eingabefeld, das das Quellsystem aus externen Quellen liest, etwa aus Konfigurations- und Manifest-Dateien, Paket-Deskriptoren, Umgebungsvariablen, Stdin oder Netzwerkantworten. Für jedes solche Feld verlangt die Sektion vier Angaben:
-(a) Feldname und Quelle;
-(b) Defaultpfad durch die Pipeline;
-(c) jeden konditionalen Override mit Code-Quelle und auslösender Bedingung, wobei ausgewiesen wird, ob ein CLI-Flag, eine Umgebungsvariable oder ein Konfigurationsschlüssel ihn steuert oder ob er unbedingt wirkt;
-(d) eine Querreferenz auf die Tests im Quellsystem, die den Override-Pfad prüfen, auch wenn deren \texttt{describe}-Block dem Namen nach zu einer anderen Funktionalität zu gehören scheint.
-Für jeden unbedingten Override muss der Analyzer zusätzlich eine Probe-Fixture konstruieren, das Quellsystem darauf ausführen und das Ergebnis als weiteres \emph{Golden Output Snippet} hinterlegen. Im \texttt{orchestrator-completion}-Skill prüft Phase~1, ob dieses Inventar vorhanden und vollständig ist. Zudem muss jeder unbedingte Override als eigene FR in der \texttt{SPEC.md} derjenigen Funktionalität erscheinen, der das betroffene Ausgabefeld gehört, und nicht nur in der Funktionalität, deren CLI-Flag zufällig denselben Namensbestandteil trägt.
-
-Die beiden Anpassungen ergänzen einander: Die erste adressierte die \emph{Verkabelungslücke}, eine Lücke im Kontrollfluss zwischen Spezifikation und lauffähigem Binary; die zweite adressiert die \emph{Datenflusslücke} zwischen Quellverhalten und Spezifikation. Beide Defektklassen waren durch das Bestehen lokaler Test- und Build-Schritte nicht zu erkennen und wurden erst durch das beobachtungsbasierte Differential Testing aufgedeckt. Für beide wurde die Korrektur in den Pipeline-Skills verankert, ohne domänenspezifische Sonderbehandlungen in den Agentenprofilen. Der verbliebene abweichende Befund zeigt, dass eine ausschließlich an der CLI-Oberfläche orientierte Rekonstruktion eine benennbare Klasse von Verhaltensregeln übersieht. Ob die zweite Anpassung wirkt, zeigt der folgende Abschnitt.
-
-\subsubsection{Nachprüfung mit byteweisem Vergleich} \label{sec:dritter-lauf}
-
-Die Nachprüfung nutzte die weiterentwickelte Pipeline. Gegenüber dem manuellen Vergleich waren neben der zweiten Anpassung der Skills zwei weitere Änderungen wirksam. Erstens war das Quellsystem als Git-Submodul auf einem festen Stand eingebunden (Version 25.0.1). Zweitens verlangten die Skills für jede Ausgabe einen byteweisen Abgleich gegen hinterlegte Referenzausgaben anstelle der Klasse \emph{semantisch identisch}; zulässige Abweichungen müssen vorab in einer \emph{Conformance Matrix} deklariert werden. Das Vorgehen folgt dem Muster der Charakterisierungstests, die in der Praxis auch Golden-Master-Tests heißen\footnote{\begingroup\def\UrlBreaks{\do\/\do-}Vgl.\ \url{https://blog.thecodewhisperer.com/permalink/surviving-legacy-code-with-golden-master-and-sampling}.\endgroup}: Das tatsächliche Verhalten des Altsystems wird festgehalten und dient als Referenz für spätere Änderungen, ohne dass seine Korrektheit beurteilt wird \parencite{feathers2004legacy}.
-
-Der Analyzer zerlegte das Quellsystem diesmal in neun Funktionalitäten: CLI-Aufruf mit Hilfe und Version, Argument-Parsing und Defaults, Abhängigkeitsgraph, Lizenz- und Metadatenableitung, Filter und Lizenz-Policy, Report-Rendering, Ausgabedateien und Lizenzexport, Diagnose- und Fehlerausgaben sowie Custom-Format-Konfiguration. Dieselbe Quellbasis wurde also anders geschnitten als zuvor; die Rekonstruktion ist nicht deterministisch. Der Builder erzeugte ohne manuelle Ergänzung ein lauffähiges Binary unter \texttt{target/cmd/license-checker}; \texttt{go build}, \texttt{go vet} und \texttt{go test} liefen fehlerfrei durch.
-
-Eine Einschränkung betrifft die Referenzausgaben innerhalb der Pipeline. Weil die Agenten das Quellsystem nicht ausführen dürfen, hat der Analyzer die erwarteten Ausgaben statisch aus Quellcode und Tests des Quellsystems hergeleitet und nicht aufgezeichnet. Die Conformance Matrix stuft deshalb alle Ausgabemodi als \emph{compatible} und keinen als \emph{identical} ein. Die bestandenen Tests belegen damit nur die Übereinstimmung mit hergeleiteten Erwartungen. Die Aussage über die tatsächliche Verhaltensgleichheit stammt wie zuvor aus einem Vergleich außerhalb der Pipeline.
-
-Dieser Vergleich wurde mit dem Skript aus Anhang~\ref{anhang:skript} durchgeführt. Es führt Quell- und Zielsystem mit denselben Argumenten im selben Verzeichnis aus und vergleicht \texttt{stdout}, \texttt{stderr}, Exit-Code sowie erzeugte Dateien byteweise. Als Eingabe dienten zwei Projekte. Projekt~A enthält 158 Pakete, darunter transitive und mehrfach vorkommende Abhängigkeiten, ein Paket mit Namensraum, Entwicklungsabhängigkeiten und ein lokales Paket ohne Lizenzangabe. Projekt~B ist ein kleines Projekt, dessen Wurzelpaket \texttt{"private": true} und zugleich \texttt{"license": "MIT"} deklariert, also die Konstellation der Datenflusslücke. Tabelle~\ref{tab:io-befunde-3} fasst die Befunde zusammen; die Einzelaufrufe für Projekt~A stehen in Anhang~\ref{anhang:ergebnisse}.
+Der Durchlauf dauerte gut fünf Stunden und benötigte 2024 Modellaufrufe. Tabelle~\ref{tab:aufwand} verteilt sie auf die Rollen. Die Kosten sind Listenpreise, wie Langfuse sie aus dem Tokenverbrauch berechnet. Abgerechnet wurde über ein Abonnement, der Betrag ist also ein Vergleichswert.
 
 \begin{table}[H]
 \centering
 \begin{small}
-\begin{tabular}{|p{6.4cm}|p{2.0cm}|p{2.2cm}|p{2.6cm}|}
+\begin{tabular}{|p{4.0cm}|p{3.0cm}|p{3.6cm}|}
 \hline
-\textbf{Geprüfte Aufrufe} & \textbf{Projekt A} & \textbf{Projekt B} & \textbf{Befund} \\
+\textbf{Rolle} & \textbf{Modellaufrufe} & \textbf{Kosten in US-Dollar} \\
 \hline
-Ausgabeformate (Tree, JSON, CSV, Markdown, Summary) & 5 von 5 & 5 von 5 & identisch \\
+Verifier & 260 & 2,98 \\
 \hline
-Graph-Auswahl (\texttt{-{}-production}, \texttt{-{}-development}, \texttt{-{}-direct}, \texttt{-{}-start}) & 5 von 5 & 4 von 4 & identisch \\
+Builder & 907 & 2,60 \\
 \hline
-Filter und Policy (\texttt{-{}-onlyAllow}, \texttt{-{}-failOn}, \texttt{-{}-exclude}, Paketfilter, \texttt{-{}-unknown}) & 11 von 11 & 8 von 8 & identisch \\
+Analyzer & 97 & 1,22 \\
 \hline
-Custom-Format und CSV-Präfix & 4 von 4 & 1 von 1 & identisch \\
+Spec-Writer & 152 & 0,98 \\
 \hline
-Ausgabedateien (\texttt{-{}-out}, \texttt{-{}-files}) & 3 von 3 & 2 von 2 & identisch \\
+Task Decomposer & 141 & 0,83 \\
 \hline
-Hilfe, Version, unbekanntes Flag, Farb- und Pfadoptionen, widersprüchliche Formatangabe & 7 von 7 & 5 von 5 & identisch \\
+Architect & 32 & 0,51 \\
 \hline
-Fehlerfall \emph{keine Pakete gefunden} & 0 von 1 & 0 von 1 & erwartete Abweichung \\
+Planner & 53 & 0,36 \\
 \hline
-\textbf{Summe} & \textbf{35 von 36} & \textbf{25 von 26} & \\
+Orchestrator & 382 & 0,27 \\
+\hline
+\textbf{Summe} & \textbf{2024} & \textbf{9,75} \\
 \hline
 \end{tabular}
 \end{small}
-\caption{Befunde des byteweisen I/O-Vergleichs in der Nachprüfung zwischen \texttt{license-checker@25.0.1} und der Go-Zielimplementierung. Gezählt sind Aufrufe, bei denen \texttt{stdout}, \texttt{stderr}, Exit-Code und erzeugte Dateien byteweise übereinstimmen.}
-\label{tab:io-befunde-3}
+\caption{Modellaufrufe und Kosten zu Listenpreisen je Rolle, ausgewertet mit Langfuse}
+\label{tab:aufwand}
 \end{table}
 
-In 60 von 62 Aufrufen stimmen alle beobachteten Ausgaben byteweise überein. Die beiden übrigen Aufrufe betreffen denselben Fehlerfall: Findet das Quellsystem keine Pakete, gibt es nach der Fehlermeldung zusätzlich einen Stacktrace der Node.js-Laufzeit aus, das Zielsystem nur die Meldung. Fehlermeldung, \texttt{stdout} und Exit-Code sind gleich. Die Abweichung geht auf die Laufzeitumgebung zurück und fällt damit in die Klasse \emph{erwartete Abweichung}. Eine weitere Abweichung zeigte sich außerhalb der Aufrufmatrix: Wird das Werkzeug aus einem Verzeichnis gestartet, das über einen symbolischen Link erreicht wird, gibt das Quellsystem den aufgelösten und das Zielsystem den unaufgelösten Pfad aus. Dieses Verhalten ist in keiner Spezifikation erfasst und damit eine weitere, kleinere Spec-Lücke derselben Art wie die Datenflusslücke.
-
-Für die beiden Defektklassen ergibt sich Folgendes. Die Verkabelungslücke trat auch in der Nachprüfung nicht mehr auf. Die Datenflusslücke ebenfalls nicht: In Projekt~B weist das Zielsystem das private Wurzelpaket wie das Quellsystem als \texttt{UNLICENSED} aus, und \texttt{-{}-onlyAllow} bricht in beiden Systemen mit Exit-Code~$1$ und derselben Meldung ab. Damit ist die in Abschnitt~\ref{sec:datafluss-gap} offene Nachprüfung erfolgt. Zuschreiben lässt sich die Verbesserung der zweiten Anpassung der Skills allerdings nicht eindeutig, weil sich zwischen den Durchläufen auch Sprachmodell, OpenCode-Version und weitere Skill-Vorgaben geändert haben. Zugleich beantwortet die Nachprüfung die in Kapitel~\ref{konzeption} gestellte Frage, ob die Neuimplementierung ohne Rückgriff auf den Quellcode auskommt, für dieses Fallbeispiel weitgehend positiv: Der Builder arbeitete nur auf Spezifikation und Architektur, und die verbliebenen Abweichungen sind Randfälle. Die Symlink-Abweichung zeigt aber, dass die Spezifikation das Quellverhalten weiterhin nicht lückenlos erfasst.
+Das Prüfen kostete in diesem Durchlauf mehr als das Programmieren. Zum Teil liegt das am Modell, denn der Verifier nutzt das teurere der beiden. Er läuft aber auch nach jeder Funktionalität und wiederholt dabei die Beispiele der vorherigen. Rekonstruktion und Planung, also Analyzer, Spec-Writer, Architect, Planner und Task Decomposer, machen zusammen 3,90 US-Dollar aus. Das ist der Teil, den eine direkte Übersetzung einsparen würde. Ob sie mit weniger Aufwand zum gleichen Ergebnis käme, wurde nicht untersucht.
 
 \subsection{Grenzen der Aussagekraft} \label{sec:validitaet}
 
 Die Befunde dieses Kapitels sind als explorative Einzelfallbeobachtung zu verstehen, nicht als empirischer Nachweis im strengen Sinn. Im Sinne der von \textcite{korn2026reportingprompting} geforderten Transparenz werden die Einschränkungen hier benannt.
 
-\emph{Interne Validität.} Konzeption, Durchführung und Bewertung lagen in einer Hand; die Zuordnung zu den Befundklassen erfolgte manuell und ohne zweite unabhängige Bewertung. Jede Pipelinekonfiguration wurde nur einmal ausgeführt, obwohl LLM-Ausgaben nicht deterministisch sind; schon die Zahl der identifizierten Funktionalitäten schwankte zwischen acht und neun. Zwischen den Durchläufen änderten sich jeweils mehrere Faktoren zugleich (Skills, OpenCode-Version, in der Nachprüfung zusätzlich das Sprachmodell), sodass sich Verbesserungen keiner einzelnen Änderung sicher zuschreiben lassen. Die zweite Anpassung der Skills wurde zudem in Kenntnis des konkreten Fehlers entworfen; ob sie über diesen Fall hinaus wirkt, ist offen. Schließlich fehlt eine Vergleichsbedingung: Es gab keinen Durchlauf ohne Spezifikationsebene, etwa eine direkte Übersetzung durch dasselbe Modell. Die Arbeit kann deshalb zeigen, dass der spezifikationsgetriebene Weg zu einem verhaltensgleichen Zielsystem führen kann, nicht aber, dass er einer direkten Übersetzung überlegen ist.
+\emph{Interne Validität.} Konzeption, Durchführung und Bewertung lagen in einer Hand. Ausgewertet ist ein einziger Durchlauf, obwohl LLM-Ausgaben nicht deterministisch sind; ein weiterer Durchlauf mit derselben Konfiguration könnte anders ausfallen. Schwerer wiegt, wie dieser Durchlauf zustande kam. Während der Entwicklung wurden frühere Zielsysteme mit denselben Referenzausgaben verglichen, und die gefundenen Abweichungen flossen in Profile und Skills zurück. Die 550 Fälle sind deshalb kein unabhängiger Testdatensatz. Sie zeigen, dass sich die Pipeline auf dieses Ziel hin verbessern ließ, nicht wie sie bei einem unbekannten Quellsystem abschneidet. Schließlich fehlt eine Vergleichsbedingung: Es gab keinen Durchlauf ohne Spezifikationsebene, etwa eine direkte Übersetzung durch dasselbe Modell. Die Arbeit kann deshalb zeigen, dass der spezifikationsgetriebene Weg zu einem verhaltensgleichen Zielsystem führen kann, nicht aber, dass er einer direkten Übersetzung überlegen ist.
 
-\emph{Konstruktvalidität.} Die Befundklasse \emph{semantisch identisch} ist schwächer als die in Abschnitt~\ref{sec:qualitaet-code} definierte I/O-Äquivalenz. Im manuellen Vergleich prüften einzelne Vergleichsfälle nur Teilaspekte, etwa bei F-004 nur Schema und Schlüsselbenennung, und von den Ausgabeformaten wurden nur JSON, CSV und Markdown verglichen. Die Nachprüfung wurde byteweise und über alle fünf Formate geführt, deckt aber ebenfalls nur einen Ausschnitt des Eingaberaums ab: zwei Projekte und 62 Aufrufe. Nicht geprüft wurden unter anderem zyklische Abhängigkeiten, fehlerhafte Manifeste und Kombinationen vieler Flags. Die Referenzausgaben innerhalb der Pipeline waren statisch hergeleitet und nicht aufgezeichnet.
+\emph{Konstruktvalidität.} Übereinstimmung ist hier nur für die geprüften Fälle belegt. Die Referenz enthält weder zyklische Abhängigkeiten noch symbolische Links, fehlende Dateirechte oder interaktive Terminals. Abweichungen dort würden nicht auffallen. Auch die Projektverzeichnisse sind klein und künstlich angelegt. Wartbarkeit und Idiomatizität des Zielcodes wurden nicht gemessen.
 
 \emph{Externe Validität.} Untersucht wurde ein einziges, vergleichsweise kleines CLI-Werkzeug mit einer festen Sprachkombination (Node.js nach Go). Ob sich die Befunde auf größere Systeme, andere Domänen oder andere Sprachpaare übertragen lassen, bleibt offen.
 
-\emph{Reproduzierbarkeit.} Agentenprofile, Skills und Konfiguration sind im PoC-Repository versioniert; Modell- und Werkzeugversionen der ausgewerteten Durchläufe dokumentiert Tabelle~\ref{tab:versuchsumgebung}. In den beiden Entwicklungsdurchläufen wurde das Quellsystem jedoch über \texttt{npx -{}-yes license-checker} aufgerufen, also in der zum Ausführungszeitpunkt aktuellen npm-Version und nicht in einem festgelegten Stand. In der Nachprüfung war die Version festgelegt, und das Vergleichsskript ist im Anhang dokumentiert. Die Rohausgaben der beiden Entwicklungsdurchläufe sind nicht archiviert.
+\emph{Reproduzierbarkeit.} Agentenprofile, Skills, Konfiguration, erzeugte Artefakte und Zielcode sind im PoC-Repository versioniert. Dort liegen auch die Referenzausgaben mit Prüfsummen. Der Vergleich lässt sich damit wiederholen, der Durchlauf selbst nur der Art nach: Dieselbe Eingabe führt bei einem Sprachmodell nicht zwingend zum selben Ergebnis.
 
 Die Ergebnisse der Evaluation fließen in die abschließende Bewertung und den Ausblick in Kapitel~\ref{fazit} ein.
