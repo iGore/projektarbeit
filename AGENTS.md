@@ -8,7 +8,7 @@ This repository contains a German-language LaTeX project report about a multi-ag
 
 - `main.tex`: main LaTeX entrypoint
 - `kapitel/kapitel1.tex` to `kapitel/kapitel6.tex`: chapter files included by `main.tex`
-- `anhang.tex`, `acronym.tex`, `literatur.bib`: appendix, acronyms, bibliography
+- `kapitel/anhang.tex`, `acronym.tex`, `literatur.bib`: appendix, acronyms, bibliography
 - `abbildungen/`: image assets, including `FH_Dortmund-logo.png`
 - `.github/workflows/`: GitHub Actions for PDF build, tagging, and releases
 - `README.md`: canonical project overview / expose text
