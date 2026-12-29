@@ -42,3 +42,29 @@ for c in cases:
     if diff: print(c["id"], *diff)
 print(f"identisch: {same} von {len(cases)}")
 \end{lstlisting}
+
+\clearpage
+\section{Anhang: Startprompt} \label{anhang:startprompt}
+
+Listing~\ref{lst:startprompt} gibt die Nachricht wieder, mit der der in Kapitel~\ref{evaluation} ausgewertete Durchlauf gestartet wurde. Der Wortlaut stammt aus den Sitzungsdaten von OpenCode und ist unverändert; nur die Zeilen sind für den Druck umbrochen. Mit \texttt{@orchestrator-completion} wird der gleichnamige Skill an die Nachricht angehängt.
+
+\begin{lstlisting}[style=codestyle, numbers=none, columns=fullflexible, breakindent=0pt, upquote=true, caption={Startprompt des ausgewerteten Durchlaufs vom 28.12.2026}, label=lst:startprompt]
+@orchestrator-completion Run the full migration workflow for the CLI tool in `source/` end to end, without asking me anything. I will not answer questions during this run.
+
+Goal: all three phases complete and the `orchestrator-completion` Phase 3 checklist passes.
+
+How to run:
+- Follow the canonical role order and the phase gates in AGENTS.md and the `orchestrator-completion` skill. Delegate all stage work to the specialist agents; do not write stage artifacts yourself.
+- Start from scratch: `specs/` and `target/` may be empty or missing.
+- Every agent reads the source CLI only through the CodeGraphContext MCP. Nobody reads, lists, or searches `source/` with grep, rg, find, glob, cat, or the read tool. If a CodeGraphContext query returns nothing, check the index with `list_indexed_repositories` before treating the code as absent.
+
+When something is unclear, do not stop and do not ask:
+- Make the most reasonable assumption the evidence supports, write it into the owning artifact as an explicit `Assumption:` entry, and continue.
+- Items the Analyzer marks `needs-clarification` or `blocked` stay open in USE-CASES.md with their open questions; proceed with all `ready` items.
+- A SPEC.md does not cite an Architect decision (the Architect runs later). The Architect records each dependency decision in ARCHITECTURE.md's `## Dependency Decisions` table and links it back to the SPEC entries; the Phase 1 gate does not wait for it.
+- If a gate fails, route the failing items back to the owning role with the Verifier's findings. After two failed retries on the same item, record it as a blocker in that slice's artifact (BUILD.md for Phase 3) and continue with the remaining slices.
+
+Out of scope: installing or running the source system, and any comparison with the original application. That comparison is done manually afterwards.
+
+When finished, report: each phase's gate result, every `Assumption:` you introduced, every open or blocked item, and the final `go build`, `go vet` and `go test` results from `target/`.
+\end{lstlisting}
